@@ -97,6 +97,7 @@ private func applySighting(
         date: now,
         photoFileName: fileName,
         coordinate: request.coordinate,
+        notes: request.notes,
         featurePrintData: request.featurePrintData
     )
 

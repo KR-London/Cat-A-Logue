@@ -16,6 +16,7 @@ struct CaptureView: View {
                     if store.showNotACatWarning { notACatSection }
                     matchSection
                     if store.selection == .newCat { newCatSection }
+                    notesSection
                 }
             }
             .navigationTitle("New Sighting")
@@ -103,6 +104,13 @@ struct CaptureView: View {
             TextField("Breed (optional)", text: $store.draftBreed)
             StatEditorView(stats: $store.draftStats)
                 .padding(.vertical, 4)
+        }
+    }
+
+    private var notesSection: some View {
+        Section("Notes") {
+            TextEditor(text: $store.draftNotes)
+                .frame(minHeight: 90)
         }
     }
 

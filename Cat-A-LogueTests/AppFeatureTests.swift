@@ -41,6 +41,7 @@ struct AppFeatureTests {
         let request = CaptureFeature.AddSightingRequest(
             imageData: Data([1]),
             coordinate: nil,
+            notes: "Sat on the garden wall",
             featurePrintData: nil,
             target: .newCat(name: "Milo", breed: "Tabby", stats: CatStats())
         )
@@ -51,7 +52,12 @@ struct AppFeatureTests {
             breed: "Tabby",
             stats: CatStats(),
             sightings: [
-                Sighting(id: .mock(0), date: fixedDate, photoFileName: "photo.jpg")
+                Sighting(
+                    id: .mock(0),
+                    date: fixedDate,
+                    photoFileName: "photo.jpg",
+                    notes: "Sat on the garden wall"
+                )
             ]
         )
 
@@ -83,6 +89,7 @@ struct AppFeatureTests {
         let request = CaptureFeature.AddSightingRequest(
             imageData: Data([1]),
             coordinate: nil,
+            notes: "",
             featurePrintData: nil,
             target: .existing(existing.id)
         )

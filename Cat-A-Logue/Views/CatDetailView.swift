@@ -59,6 +59,11 @@ private struct SightingRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(sighting.date.formatted(date: .abbreviated, time: .shortened))
                     .font(.subheadline)
+                if !sighting.notes.isEmpty {
+                    Text(sighting.notes)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 if let coordinate = sighting.coordinate {
                     Label(
                         String(format: "%.4f, %.4f", coordinate.latitude, coordinate.longitude),

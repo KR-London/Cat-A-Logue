@@ -52,7 +52,7 @@ struct CaptureFeature {
         }
     }
 
-    enum Action: BindableAction {
+    enum Action: BindableAction, Equatable {
         case binding(BindingAction<State>)
         case task
         case locationResponse(Coordinate?)
@@ -71,6 +71,7 @@ struct CaptureFeature {
     struct AddSightingRequest: Equatable {
         var imageData: Data
         var coordinate: Coordinate?
+        var notes: String
         var featurePrintData: Data?
         var target: Target
 
@@ -150,6 +151,7 @@ struct CaptureFeature {
                 let request = AddSightingRequest(
                     imageData: state.imageData,
                     coordinate: state.coordinate,
+                    notes: state.draftNotes.trimmingCharacters(in: .whitespacesAndNewlines),
                     featurePrintData: state.featurePrintData,
                     target: target
                 )

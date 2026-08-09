@@ -66,6 +66,7 @@ struct CaptureFeatureTests {
                 state.isAnalyzing = false
                 state.selection = .newCat
                 state.draftName = "  Milo  "
+                state.draftNotes = "  Likes the shed roof.  "
                 state.featurePrintData = Data([1])
                 return state
             }()
@@ -74,6 +75,12 @@ struct CaptureFeatureTests {
         }
 
         await store.send(.saveButtonTapped)
-        await store.receive(\.delegate)
+        await store.receive(.delegate(.addSighting(CaptureFeature.AddSightingRequest(
+            imageData: Data([9]),
+            coordinate: nil,
+            notes: "Likes the shed roof.",
+            featurePrintData: Data([1]),
+            target: .newCat(name: "Milo", breed: "", stats: CatStats())
+        ))))
     }
 }
