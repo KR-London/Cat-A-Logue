@@ -8,7 +8,7 @@ struct CatStoreClientTests {
     @Test func inMemoryStoreRoundTripsCatsAndImages() throws {
         let store = CatStoreClient.inMemory()
 
-        #expect(try store.load().isEmpty)
+        #expect(try store.load(.cats).isEmpty)
 
         let fileName = try store.saveImage(Data([1, 2, 3]))
         #expect(try store.loadImage(fileName) == Data([1, 2, 3]))
@@ -23,9 +23,10 @@ struct CatStoreClientTests {
                 ]
             )
         ]
-        try store.save(cats)
+        try store.save(cats, .cats)
 
-        #expect(try store.load() == cats)
+        #expect(try store.load(.cats) == cats)
+        #expect(try store.load(.birds).isEmpty)
     }
 
     @Test func loadingAMissingImageThrows() {

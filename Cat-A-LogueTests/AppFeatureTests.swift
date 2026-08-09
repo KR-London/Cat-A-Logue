@@ -14,9 +14,9 @@ struct AppFeatureTests {
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
         }
-        store.dependencies.catStore.load = { [stored] }
+        store.dependencies.catStore.load = { _ in [stored] }
 
-        await store.send(.task) { $0.isLoading = true }
+        await store.send(.task(.cats)) { $0.isLoading = true }
         await store.receive(\.catsLoaded) {
             $0.isLoading = false
             $0.cats = [stored]
@@ -32,17 +32,19 @@ struct AppFeatureTests {
         store.dependencies.uuid = .incrementing
         store.dependencies.date = .constant(fixedDate)
         store.dependencies.catStore.saveImage = { _ in "photo.jpg" }
-        store.dependencies.catStore.save = { cats in savedCats.setValue(cats) }
+        store.dependencies.catStore.save = { cats, _ in savedCats.setValue(cats) }
 
-        await store.send(.imageCaptured(Data([1]))) {
-            $0.capture = CaptureFeature.State(imageData: Data([1]), cats: [])
+        await store.send(.imageCaptured(Data([1]), matchThreshold: 0.70)) {
+            $0.capture = CaptureFeature.State(imageData: Data([1]), cats: [], catalogueKind: .cats, matchThreshold: 0.70)
         }
 
         let request = CaptureFeature.AddSightingRequest(
             imageData: Data([1]),
             coordinate: nil,
             notes: "Sat on the garden wall",
+            catFeaturePrintData: nil,
             featurePrintData: nil,
+            catalogueKind: .cats,
             target: .newCat(name: "Milo", breed: "Tabby", stats: CatStats())
         )
 
@@ -80,17 +82,19 @@ struct AppFeatureTests {
         store.dependencies.uuid = .incrementing
         store.dependencies.date = .constant(fixedDate)
         store.dependencies.catStore.saveImage = { _ in "photo.jpg" }
-        store.dependencies.catStore.save = { _ in }
+        store.dependencies.catStore.save = { _, _ in }
 
-        await store.send(.imageCaptured(Data([1]))) {
-            $0.capture = CaptureFeature.State(imageData: Data([1]), cats: [existing])
+        await store.send(.imageCaptured(Data([1]), matchThreshold: 0.70)) {
+            $0.capture = CaptureFeature.State(imageData: Data([1]), cats: [existing], catalogueKind: .cats, matchThreshold: 0.70)
         }
 
         let request = CaptureFeature.AddSightingRequest(
             imageData: Data([1]),
             coordinate: nil,
             notes: "",
+            catFeaturePrintData: nil,
             featurePrintData: nil,
+            catalogueKind: .cats,
             target: .existing(existing.id)
         )
 

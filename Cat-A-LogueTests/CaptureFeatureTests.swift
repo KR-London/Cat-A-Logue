@@ -28,14 +28,27 @@ struct CaptureFeatureTests {
         }
 
         await store.send(.analysisResponse(
+            catFeaturePrint: Data([2]),
             featurePrint: Data([1]),
-            containsCat: true,
-            suggestion: MatchSuggestion(catID: catID, visualDistance: 0.1)
+            classification: AnimalClassification(catalogueKind: .cats, confidence: 0.90),
+            suggestion: MatchSuggestion(
+                catID: catID,
+                catVisualDistance: 0.1,
+                sceneVisualDistance: 0.2,
+                score: 0.92
+            )
         )) {
             $0.isAnalyzing = false
+            $0.catFeaturePrintData = Data([2])
             $0.featurePrintData = Data([1])
+            $0.classification = AnimalClassification(catalogueKind: .cats, confidence: 0.90)
             $0.showNotACatWarning = false
-            $0.suggestion = MatchSuggestion(catID: catID, visualDistance: 0.1)
+            $0.suggestion = MatchSuggestion(
+                catID: catID,
+                catVisualDistance: 0.1,
+                sceneVisualDistance: 0.2,
+                score: 0.92
+            )
             $0.selection = .existingCat(catID)
         }
     }
@@ -48,13 +61,16 @@ struct CaptureFeatureTests {
         }
 
         await store.send(.analysisResponse(
+            catFeaturePrint: nil,
             featurePrint: Data([1]),
-            containsCat: false,
+            classification: nil,
             suggestion: nil
         )) {
             $0.isAnalyzing = false
             $0.featurePrintData = Data([1])
-            $0.showNotACatWarning = true
+            $0.needsClassificationReview = true
+            $0.isRejected = true
+            $0.showNotACatWarning = false
             $0.selection = .newCat
         }
     }
@@ -67,6 +83,7 @@ struct CaptureFeatureTests {
                 state.selection = .newCat
                 state.draftName = "  Milo  "
                 state.draftNotes = "  Likes the shed roof.  "
+                state.catFeaturePrintData = Data([2])
                 state.featurePrintData = Data([1])
                 return state
             }()
@@ -79,7 +96,9 @@ struct CaptureFeatureTests {
             imageData: Data([9]),
             coordinate: nil,
             notes: "Likes the shed roof.",
+            catFeaturePrintData: Data([2]),
             featurePrintData: Data([1]),
+            catalogueKind: .cats,
             target: .newCat(name: "Milo", breed: "", stats: CatStats())
         ))))
     }

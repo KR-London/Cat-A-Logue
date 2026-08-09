@@ -13,10 +13,13 @@ struct CaptureView: View {
                 if store.isAnalyzing {
                     analyzingSection
                 } else {
+                    classificationSection
                     if store.showNotACatWarning { notACatSection }
-                    matchSection
-                    if store.selection == .newCat { newCatSection }
-                    notesSection
+                    if !store.isRejected { matchSection }
+                    if !store.isRejected {
+                        if store.selection == .newCat { newCatSection }
+                        notesSection
+                    }
                 }
             }
             .navigationTitle("New Sighting")
@@ -63,9 +66,36 @@ struct CaptureView: View {
 
     private var notACatSection: some View {
         Section {
-            Label("Hmm, we couldn't spot a cat in this photo. You can still save it.", systemImage: "exclamationmark.triangle.fill")
+            Label("This looks like a \(store.selectedCatalogueKind.singularName), so it will be saved to \(store.selectedCatalogueKind.title).", systemImage: "arrow.triangle.branch")
                 .foregroundStyle(.orange)
                 .font(.footnote)
+        }
+    }
+
+    private var classificationSection: some View {
+        Section("Catalogue") {
+            if let classification = store.classification {
+                Text("Best guess: \(classification.catalogueKind.singularName) — \(classification.confidence.formatted(.percent.precision(.fractionLength(0)))) confidence")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else {
+                Text("No confident animal match")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            if store.needsClassificationReview {
+                Toggle("Reject this photo", isOn: $store.isRejected.sending(\.rejectClassificationChanged))
+                if !store.isRejected {
+                    Picker("Save to", selection: $store.selectedCatalogueKind.sending(\.selectCatalogueKind)) {
+                        ForEach(CatalogueKind.allCases) { kind in
+                            Text(kind.title).tag(kind)
+                        }
+                    }
+                }
+            } else {
+                Text(store.selectedCatalogueKind.title)
+            }
         }
     }
 

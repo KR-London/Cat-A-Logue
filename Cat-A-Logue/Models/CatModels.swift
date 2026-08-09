@@ -2,6 +2,43 @@ import ComposableArchitecture
 import CoreLocation
 import Foundation
 
+// MARK: - CatalogueKind
+
+enum CatalogueKind: String, CaseIterable, Codable, Equatable, Identifiable, Sendable {
+    case cats
+    case birds
+    case dogs
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .cats:
+            return "Cat-A-Logue"
+        case .birds:
+            return "Bird-A-Logue"
+        case .dogs:
+            return "Dog-A-Logue"
+        }
+    }
+
+    var singularName: String {
+        switch self {
+        case .cats:
+            return "cat"
+        case .birds:
+            return "bird"
+        case .dogs:
+            return "dog"
+        }
+    }
+}
+
+struct AnimalClassification: Equatable, Sendable {
+    var catalogueKind: CatalogueKind
+    var confidence: Double
+}
+
 // MARK: - Coordinate
 
 /// A lightweight, `Codable` geographic coordinate used to gauge how close two sightings are.
@@ -38,7 +75,9 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
     var coordinate: Coordinate?
     /// Free-form notes recorded with this sighting.
     var notes: String
-    /// Archived Vision `VNFeaturePrintObservation` used for visual matching.
+    /// Archived Vision `VNFeaturePrintObservation` for the cropped cat when Vision can localize one.
+    var catFeaturePrintData: Data?
+    /// Archived Vision `VNFeaturePrintObservation` for the whole scene, kept as a light background signal.
     var featurePrintData: Data?
 
     init(
@@ -47,6 +86,7 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
         photoFileName: String,
         coordinate: Coordinate? = nil,
         notes: String = "",
+        catFeaturePrintData: Data? = nil,
         featurePrintData: Data? = nil
     ) {
         self.id = id
@@ -54,6 +94,7 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
         self.photoFileName = photoFileName
         self.coordinate = coordinate
         self.notes = notes
+        self.catFeaturePrintData = catFeaturePrintData
         self.featurePrintData = featurePrintData
     }
 
@@ -63,6 +104,7 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
         case photoFileName
         case coordinate
         case notes
+        case catFeaturePrintData
         case featurePrintData
     }
 
@@ -73,6 +115,7 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
         self.photoFileName = try container.decode(String.self, forKey: .photoFileName)
         self.coordinate = try container.decodeIfPresent(Coordinate.self, forKey: .coordinate)
         self.notes = try container.decodeIfPresent(String.self, forKey: .notes) ?? ""
+        self.catFeaturePrintData = try container.decodeIfPresent(Data.self, forKey: .catFeaturePrintData)
         self.featurePrintData = try container.decodeIfPresent(Data.self, forKey: .featurePrintData)
     }
 }

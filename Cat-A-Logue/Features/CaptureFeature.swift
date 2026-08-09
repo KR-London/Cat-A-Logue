@@ -15,8 +15,15 @@ struct CaptureFeature {
         var isAnalyzing = true
         var showNotACatWarning = false
         var coordinate: Coordinate?
+        var catFeaturePrintData: Data?
         var featurePrintData: Data?
         var suggestion: MatchSuggestion?
+        var catalogueKind: CatalogueKind
+        var selectedCatalogueKind: CatalogueKind
+        var classification: AnimalClassification?
+        var needsClassificationReview = false
+        var isRejected = false
+        var matchThreshold = 0.70
 
         var selection: Selection = .newCat
         var draftName = ""
@@ -24,9 +31,17 @@ struct CaptureFeature {
         var draftNotes = ""
         var draftStats = CatStats()
 
-        init(imageData: Data, cats: IdentifiedArrayOf<Cat> = []) {
+        init(
+            imageData: Data,
+            cats: IdentifiedArrayOf<Cat> = [],
+            catalogueKind: CatalogueKind = .cats,
+            matchThreshold: Double = 0.70
+        ) {
             self.imageData = imageData
             self.cats = cats
+            self.catalogueKind = catalogueKind
+            self.selectedCatalogueKind = catalogueKind
+            self.matchThreshold = matchThreshold
         }
 
         /// Whether the new photo attaches to an existing cat or creates a new one.
@@ -41,8 +56,9 @@ struct CaptureFeature {
             return cats[id: suggestion.catID]
         }
 
-        /// A save is valid when attaching to an existing cat, or a new cat has a non-blank name.
+        /// A save is valid when the sighting is accepted and either attaches to an existing cat or a new cat has a non-blank name.
         var canSave: Bool {
+            guard !isRejected else { return false }
             switch selection {
             case .existingCat:
                 return true
@@ -56,7 +72,14 @@ struct CaptureFeature {
         case binding(BindingAction<State>)
         case task
         case locationResponse(Coordinate?)
-        case analysisResponse(featurePrint: Data?, containsCat: Bool, suggestion: MatchSuggestion?)
+        case analysisResponse(
+            catFeaturePrint: Data?,
+            featurePrint: Data?,
+            classification: AnimalClassification?,
+            suggestion: MatchSuggestion?
+        )
+        case selectCatalogueKind(CatalogueKind)
+        case rejectClassificationChanged(Bool)
         case selectCat(State.Selection)
         case saveButtonTapped
         case cancelButtonTapped
@@ -72,7 +95,9 @@ struct CaptureFeature {
         var imageData: Data
         var coordinate: Coordinate?
         var notes: String
+        var catFeaturePrintData: Data?
         var featurePrintData: Data?
+        var catalogueKind: CatalogueKind
         var target: Target
 
         enum Target: Equatable {
@@ -94,23 +119,27 @@ struct CaptureFeature {
                 state.isAnalyzing = true
                 let imageData = state.imageData
                 let cats = state.cats
-                let matcher = CatMatcher()
-                let containsCat = imageAnalysis.containsCat
+                let matcher = CatMatcher(minimumCatSimilarity: state.matchThreshold)
+                let catFeaturePrint = imageAnalysis.catFeaturePrint
                 let featurePrint = imageAnalysis.featurePrint
+                let classifyCatalogue = imageAnalysis.classifyCatalogue
                 let distance = imageAnalysis.distance
                 let currentLocation = locationClient.currentLocation
                 return .run { send in
-                    let containsCat = (try? await containsCat(imageData)) ?? true
+                    let classification = try? await classifyCatalogue(imageData)
+                    let catFeaturePrint = try? await catFeaturePrint(imageData)
                     let featurePrint = try? await featurePrint(imageData)
                     let suggestion = matcher.bestMatch(
-                        candidateFeaturePrint: featurePrint,
+                        candidateCatFeaturePrint: catFeaturePrint,
+                        candidateSceneFeaturePrint: featurePrint,
                         candidateCoordinate: nil,
                         cats: cats,
                         distance: { try distance($0, $1) }
                     )
                     await send(.analysisResponse(
+                        catFeaturePrint: catFeaturePrint,
                         featurePrint: featurePrint,
-                        containsCat: containsCat,
+                        classification: classification,
                         suggestion: suggestion
                     ))
 
@@ -122,13 +151,31 @@ struct CaptureFeature {
                 state.coordinate = coordinate
                 return .none
 
-            case let .analysisResponse(featurePrint, containsCat, suggestion):
+            case let .analysisResponse(catFeaturePrint, featurePrint, classification, suggestion):
                 state.isAnalyzing = false
+                state.catFeaturePrintData = catFeaturePrint
                 state.featurePrintData = featurePrint
-                state.showNotACatWarning = !containsCat
-                state.suggestion = suggestion
-                // Default to the suggested cat so the common case is a single tap to confirm.
-                state.selection = suggestion.map { .existingCat($0.catID) } ?? .newCat
+                state.classification = classification
+                let confidentKind = classification?.confidence ?? 0 >= state.matchThreshold
+                state.needsClassificationReview = !confidentKind
+                state.isRejected = !confidentKind
+                state.selectedCatalogueKind = confidentKind ? classification?.catalogueKind ?? state.catalogueKind : state.catalogueKind
+                state.showNotACatWarning = state.selectedCatalogueKind != .cats
+                let suggestionIsForCurrentCatalogue = state.selectedCatalogueKind == state.catalogueKind
+                state.suggestion = suggestionIsForCurrentCatalogue ? suggestion : nil
+                // Default to the suggested item so the common case is a single tap to confirm.
+                state.selection = state.suggestion.map { .existingCat($0.catID) } ?? .newCat
+                return .none
+
+            case let .selectCatalogueKind(kind):
+                state.selectedCatalogueKind = kind
+                state.isRejected = false
+                state.suggestion = nil
+                state.selection = .newCat
+                return .none
+
+            case let .rejectClassificationChanged(isRejected):
+                state.isRejected = isRejected
                 return .none
 
             case let .selectCat(selection):
@@ -152,7 +199,9 @@ struct CaptureFeature {
                     imageData: state.imageData,
                     coordinate: state.coordinate,
                     notes: state.draftNotes.trimmingCharacters(in: .whitespacesAndNewlines),
+                    catFeaturePrintData: state.catFeaturePrintData,
                     featurePrintData: state.featurePrintData,
+                    catalogueKind: state.selectedCatalogueKind,
                     target: target
                 )
                 // The parent dismisses the sheet when it handles this delegate (sets `capture = nil`).

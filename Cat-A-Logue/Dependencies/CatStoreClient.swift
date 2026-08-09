@@ -1,15 +1,14 @@
 import ComposableArchitecture
 import Foundation
 
-/// Persistence boundary for cats and their photos.
+/// Persistence boundary for catalogues and their photos.
 ///
-/// The live implementation stores the catalogue as a single JSON file and each photo as a JPEG in a
-/// dedicated directory inside Application Support. Wrapping this in a dependency keeps the reducers
-/// free of file I/O and fully testable via `inMemory()`.
+/// The live implementation stores each catalogue as JSON and each photo as a JPEG in a dedicated
+/// directory inside Application Support. Wrapping this in a dependency keeps reducers free of file I/O.
 @DependencyClient
 struct CatStoreClient: Sendable {
-    var load: @Sendable () throws -> [Cat]
-    var save: @Sendable (_ cats: [Cat]) throws -> Void
+    var load: @Sendable (_ catalogueKind: CatalogueKind) throws -> [Cat]
+    var save: @Sendable (_ cats: [Cat], _ catalogueKind: CatalogueKind) throws -> Void
     /// Persists image data and returns the generated file name used to reference it later.
     var saveImage: @Sendable (_ data: Data) throws -> String
     var loadImage: @Sendable (_ fileName: String) throws -> Data
@@ -17,35 +16,42 @@ struct CatStoreClient: Sendable {
 
 extension CatStoreClient: DependencyKey {
     static let liveValue: CatStoreClient = {
-        let fileManager = FileManager.default
-
-        func baseDirectory() throws -> URL {
-            let root = try fileManager
+        @Sendable func baseDirectory() throws -> URL {
+            let root = try FileManager.default
                 .url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
                 .appendingPathComponent("CatALogue", isDirectory: true)
-            try fileManager.createDirectory(at: root, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             return root
         }
 
-        func photosDirectory() throws -> URL {
+        @Sendable func photosDirectory() throws -> URL {
             let directory = try baseDirectory().appendingPathComponent("Photos", isDirectory: true)
-            try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             return directory
         }
 
-        func catalogueURL() throws -> URL {
-            try baseDirectory().appendingPathComponent("catalogue.json")
+        @Sendable func catalogueURL(for kind: CatalogueKind) throws -> URL {
+            let fileName: String
+            switch kind {
+            case .cats:
+                fileName = "catalogue.json"
+            case .birds:
+                fileName = "bird-catalogue.json"
+            case .dogs:
+                fileName = "dog-catalogue.json"
+            }
+            return try baseDirectory().appendingPathComponent(fileName)
         }
 
         return CatStoreClient(
-            load: {
-                let url = try catalogueURL()
-                guard fileManager.fileExists(atPath: url.path) else { return [] }
+            load: { kind in
+                let url = try catalogueURL(for: kind)
+                guard FileManager.default.fileExists(atPath: url.path) else { return [] }
                 return try JSONDecoder().decode([Cat].self, from: Data(contentsOf: url))
             },
-            save: { cats in
+            save: { cats, kind in
                 let data = try JSONEncoder().encode(cats)
-                try data.write(to: catalogueURL(), options: .atomic)
+                try data.write(to: catalogueURL(for: kind), options: .atomic)
             },
             saveImage: { data in
                 let fileName = "\(UUID().uuidString).jpg"
@@ -67,10 +73,13 @@ extension CatStoreClient: DependencyKey {
 extension CatStoreClient {
     /// An in-memory implementation for previews and tests that need working reads and writes.
     static func inMemory() -> CatStoreClient {
-        let storage = LockIsolated<(cats: [Cat], images: [String: Data])>(([], [:]))
+        let storage = LockIsolated<(
+            catalogues: [CatalogueKind: [Cat]],
+            images: [String: Data]
+        )>(([:], [:]))
         return CatStoreClient(
-            load: { storage.value.cats },
-            save: { cats in storage.withValue { $0.cats = cats } },
+            load: { kind in storage.value.catalogues[kind] ?? [] },
+            save: { cats, kind in storage.withValue { $0.catalogues[kind] = cats } },
             saveImage: { data in
                 let fileName = "\(UUID().uuidString).jpg"
                 storage.withValue { $0.images[fileName] = data }
