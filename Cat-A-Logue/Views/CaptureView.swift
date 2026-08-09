@@ -1,0 +1,132 @@
+import ComposableArchitecture
+import SwiftUI
+
+/// The "new sighting" sheet: shows the captured photo, the app's match suggestion, and lets the
+/// user confirm an existing cat or create a new one before saving.
+struct CaptureView: View {
+    @Bindable var store: StoreOf<CaptureFeature>
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                photoSection
+                if store.isAnalyzing {
+                    analyzingSection
+                } else {
+                    if store.showNotACatWarning { notACatSection }
+                    matchSection
+                    if store.selection == .newCat { newCatSection }
+                }
+            }
+            .navigationTitle("New Sighting")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { store.send(.cancelButtonTapped) }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Save") { store.send(.saveButtonTapped) }
+                        .disabled(!store.canSave)
+                }
+            }
+            .task { await store.send(.task).finish() }
+        }
+    }
+
+    private var photoSection: some View {
+        Section {
+            if let image = Image(catPhotoData: store.imageData) {
+                image
+                    .resizable()
+                    .scaledToFill()
+                    .frame(height: 220)
+                    .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+            }
+        }
+    }
+
+    private var analyzingSection: some View {
+        Section {
+            HStack(spacing: 12) {
+                ProgressView()
+                Text("Analysing photo…")
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private var notACatSection: some View {
+        Section {
+            Label("Hmm, we couldn't spot a cat in this photo. You can still save it.", systemImage: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+                .font(.footnote)
+        }
+    }
+
+    @ViewBuilder
+    private var matchSection: some View {
+        Section("Which cat is this?") {
+            if let suggested = store.suggestedCat, let suggestion = store.suggestion {
+                Text("Looks like \(suggested.name) — \(Int(suggestion.confidence * 100))% match")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+
+            ForEach(store.cats) { cat in
+                selectionRow(
+                    title: cat.name,
+                    subtitle: cat.id == store.suggestion?.catID ? "Suggested" : nil,
+                    isSelected: store.selection == .existingCat(cat.id)
+                ) {
+                    store.send(.selectCat(.existingCat(cat.id)))
+                }
+            }
+
+            selectionRow(
+                title: "New cat",
+                subtitle: "Add this as a cat you haven't catalogued yet",
+                isSelected: store.selection == .newCat
+            ) {
+                store.send(.selectCat(.newCat))
+            }
+        }
+    }
+
+    private var newCatSection: some View {
+        Section("New cat details") {
+            TextField("Name (e.g. Whiskers)", text: $store.draftName)
+            TextField("Breed (optional)", text: $store.draftBreed)
+            StatEditorView(stats: $store.draftStats)
+                .padding(.vertical, 4)
+        }
+    }
+
+    private func selectionRow(
+        title: String,
+        subtitle: String?,
+        isSelected: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).foregroundStyle(.primary)
+                    if let subtitle {
+                        Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer()
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
