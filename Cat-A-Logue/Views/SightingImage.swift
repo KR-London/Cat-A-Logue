@@ -52,7 +52,7 @@ struct SightingImage: View {
             image = nil
             return
         }
-        guard let data = try? await catStore.loadImage(fileName) else { return }
+        guard let data = try? catStore.loadImage(fileName) else { return }
         image = Image(catPhotoData: data)
     }
 }

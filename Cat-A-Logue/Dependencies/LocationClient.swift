@@ -1,6 +1,7 @@
 import ComposableArchitecture
 import CoreLocation
 import Foundation
+import MapKit
 
 /// Provides a one-shot current location used to record where a cat was photographed.
 @DependencyClient
