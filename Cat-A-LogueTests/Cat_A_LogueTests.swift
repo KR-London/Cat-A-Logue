@@ -62,7 +62,7 @@ struct CatMatcherTests {
         let cats: IdentifiedArrayOf<Cat> = [cat(1, sightings: [sighting(10, catPrint: 10)])]
 
         let result = CatMatcher(minimumCatSimilarity: 0.70).bestMatch(
-            candidateCatFeaturePrint: fingerprint(90),
+            candidateCatFeaturePrint: fingerprint(110),
             candidateSceneFeaturePrint: fingerprint(90),
             candidateCoordinate: nil,
             cats: cats,
@@ -76,7 +76,7 @@ struct CatMatcherTests {
         let cats: IdentifiedArrayOf<Cat> = [cat(1, sightings: [sighting(10, catPrint: 10, scenePrint: 90)])]
 
         let result = CatMatcher(minimumCatSimilarity: 0.70).bestMatch(
-            candidateCatFeaturePrint: fingerprint(90),
+            candidateCatFeaturePrint: fingerprint(110),
             candidateSceneFeaturePrint: fingerprint(90),
             candidateCoordinate: nil,
             cats: cats,
@@ -102,6 +102,26 @@ struct CatMatcherTests {
 
         #expect(result?.catID == .mock(1))
         #expect(result?.confidence ?? 0 >= 0.70)
+    }
+
+    @Test func legacyWholeScenePrintsCanStillMatch() {
+        let legacySighting = Sighting(
+            id: .mock(10),
+            date: Date(timeIntervalSince1970: 0),
+            photoFileName: "legacy.jpg",
+            featurePrintData: fingerprint(50)
+        )
+        let cats: IdentifiedArrayOf<Cat> = [cat(1, sightings: [legacySighting])]
+
+        let result = CatMatcher(minimumCatSimilarity: 0.70).bestMatch(
+            candidateCatFeaturePrint: fingerprint(20),
+            candidateSceneFeaturePrint: fingerprint(51),
+            candidateCoordinate: nil,
+            cats: cats,
+            distance: distance
+        )
+
+        #expect(result?.catID == .mock(1))
     }
 
     @Test func proximityExcludesAGeographicallyDistantLookalike() {

@@ -36,7 +36,8 @@ struct CaptureFeatureTests {
                 catVisualDistance: 0.1,
                 sceneVisualDistance: 0.2,
                 score: 0.92
-            )
+            ),
+            analysisFailed: false
         )) {
             $0.isAnalyzing = false
             $0.catFeaturePrintData = Data([2])
@@ -53,7 +54,7 @@ struct CaptureFeatureTests {
         }
     }
 
-    @Test func warnsWhenNoCatIsDetectedAndDefaultsToNewCat() async {
+    @Test func unclassifiablePhotoAsksForReviewButIsNotRejected() async {
         let store = TestStore(
             initialState: CaptureFeature.State(imageData: Data([9]), cats: [])
         ) {
@@ -64,14 +65,98 @@ struct CaptureFeatureTests {
             catFeaturePrint: nil,
             featurePrint: Data([1]),
             classification: nil,
-            suggestion: nil
+            suggestion: nil,
+            analysisFailed: false
         )) {
             $0.isAnalyzing = false
             $0.featurePrintData = Data([1])
+            // Unsure of the kind, so we ask the user to confirm the catalogue — but the photo is
+            // still fully usable (not rejected), so they can save it as a new entry.
             $0.needsClassificationReview = true
-            $0.isRejected = true
             $0.showNotACatWarning = false
             $0.selection = .newCat
+        }
+    }
+
+    @Test func failedAnalysisIsSurfacedButKeepsThePhotoSavable() async {
+        let store = TestStore(
+            initialState: CaptureFeature.State(imageData: Data([9]), cats: [], catalogueKind: .cats)
+        ) {
+            CaptureFeature()
+        }
+
+        // Vision's ML stack is unavailable (e.g. in the simulator): everything comes back nil, but
+        // the flag distinguishes this from "no animal found" and the photo stays usable.
+        await store.send(.analysisResponse(
+            catFeaturePrint: nil,
+            featurePrint: nil,
+            classification: nil,
+            suggestion: nil,
+            analysisFailed: true
+        )) {
+            $0.isAnalyzing = false
+            $0.analysisFailed = true
+            $0.needsClassificationReview = true
+            $0.showNotACatWarning = false
+            $0.selection = .newCat
+        }
+
+        #expect(store.state.isRejected == false)
+    }
+
+    @Test func lowClassificationConfidenceStillRoutesToDetectedCatalogue() async {
+        let store = TestStore(
+            initialState: CaptureFeature.State(imageData: Data([9]), cats: [], catalogueKind: .cats)
+        ) {
+            CaptureFeature()
+        }
+
+        await store.send(.analysisResponse(
+            catFeaturePrint: Data([2]),
+            featurePrint: Data([1]),
+            classification: AnimalClassification(catalogueKind: .dogs, confidence: 0.20),
+            suggestion: nil,
+            analysisFailed: false
+        )) {
+            $0.isAnalyzing = false
+            $0.catFeaturePrintData = Data([2])
+            $0.featurePrintData = Data([1])
+            $0.classification = AnimalClassification(catalogueKind: .dogs, confidence: 0.20)
+            $0.selectedCatalogueKind = .dogs
+            $0.showNotACatWarning = true
+            $0.selection = .newCat
+        }
+    }
+
+    @Test func existingSuggestionAvoidsRejectingLowConfidenceClassification() async {
+        let catID = UUID.mock(0)
+        let existing = Cat(id: catID, name: "Whiskers")
+        let suggestion = MatchSuggestion(
+            catID: catID,
+            catVisualDistance: 0.2,
+            sceneVisualDistance: nil,
+            score: 0.80
+        )
+        let store = TestStore(
+            initialState: CaptureFeature.State(imageData: Data([9]), cats: [existing], catalogueKind: .cats)
+        ) {
+            CaptureFeature()
+        }
+
+        await store.send(.analysisResponse(
+            catFeaturePrint: Data([2]),
+            featurePrint: Data([1]),
+            classification: AnimalClassification(catalogueKind: .cats, confidence: 0.10),
+            suggestion: suggestion,
+            analysisFailed: false
+        )) {
+            $0.isAnalyzing = false
+            $0.catFeaturePrintData = Data([2])
+            $0.featurePrintData = Data([1])
+            $0.classification = AnimalClassification(catalogueKind: .cats, confidence: 0.10)
+            $0.showNotACatWarning = false
+            $0.suggestion = suggestion
+            $0.selection = .existingCat(catID)
         }
     }
 

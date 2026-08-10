@@ -78,6 +78,10 @@ struct CaptureView: View {
                 Text("Best guess: \(classification.catalogueKind.singularName) — \(classification.confidence.formatted(.percent.precision(.fractionLength(0)))) confidence")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
+            } else if store.analysisFailed {
+                Label("Couldn't analyse this photo on this device. Pick a catalogue below and add it manually.", systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             } else {
                 Text("No confident animal match")
                     .font(.footnote)
@@ -101,7 +105,7 @@ struct CaptureView: View {
 
     @ViewBuilder
     private var matchSection: some View {
-        Section("Which cat is this?") {
+        Section("Which \(store.selectedCatalogueKind.singularName) is this?") {
             if let suggested = store.suggestedCat, let suggestion = store.suggestion {
                 Text("Looks like \(suggested.name) — \(Int(suggestion.confidence * 100))% match")
                     .font(.footnote)
@@ -119,8 +123,8 @@ struct CaptureView: View {
             }
 
             selectionRow(
-                title: "New cat",
-                subtitle: "Add this as a cat you haven't catalogued yet",
+                title: "New \(store.selectedCatalogueKind.singularName)",
+                subtitle: "Add this as a \(store.selectedCatalogueKind.singularName) you haven't catalogued yet",
                 isSelected: store.selection == .newCat
             ) {
                 store.send(.selectCat(.newCat))
@@ -129,7 +133,7 @@ struct CaptureView: View {
     }
 
     private var newCatSection: some View {
-        Section("New cat details") {
+        Section("New \(store.selectedCatalogueKind.singularName) details") {
             TextField("Name (e.g. Whiskers)", text: $store.draftName)
             TextField("Breed (optional)", text: $store.draftBreed)
             StatEditorView(stats: $store.draftStats)

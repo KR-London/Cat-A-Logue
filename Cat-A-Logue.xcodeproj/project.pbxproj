@@ -9,6 +9,10 @@
 /* Begin PBXBuildFile section */
 		68B72BD43028A26600613BDC /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72BD33028A26600613BDC /* ComposableArchitecture */; };
 		68B72BD63028A26D00613BDC /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72BD53028A26D00613BDC /* ComposableArchitecture */; };
+		68B72C013028F8AA00613BDC /* ReceiptParser in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72C003028F8AA00613BDC /* ReceiptParser */; };
+		68B72C033028F8AA00613BDC /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72C023028F8AA00613BDC /* RevenueCat */; };
+		68B72C053028F8AA00613BDC /* RevenueCatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72C043028F8AA00613BDC /* RevenueCatUI */; };
+		68B72C093028FF5800613BDC /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72C083028FF5800613BDC /* RevenueCat */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,7 +74,10 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				68B72C053028F8AA00613BDC /* RevenueCatUI in Frameworks */,
+				68B72C013028F8AA00613BDC /* ReceiptParser in Frameworks */,
 				68B72BD43028A26600613BDC /* ComposableArchitecture in Frameworks */,
+				68B72C033028F8AA00613BDC /* RevenueCat in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -78,6 +85,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				68B72C093028FF5800613BDC /* RevenueCat in Frameworks */,
 				68B72BD63028A26D00613BDC /* ComposableArchitecture in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -141,6 +149,9 @@
 			name = "Cat-A-Logue";
 			packageProductDependencies = (
 				68B72BD33028A26600613BDC /* ComposableArchitecture */,
+				68B72C003028F8AA00613BDC /* ReceiptParser */,
+				68B72C023028F8AA00613BDC /* RevenueCat */,
+				68B72C043028F8AA00613BDC /* RevenueCatUI */,
 			);
 			productName = "Cat-A-Logue";
 			productReference = 686BDA082F9E416D00B19735 /* Cat-A-Logue.app */;
@@ -165,6 +176,7 @@
 			name = "Cat-A-LogueTests";
 			packageProductDependencies = (
 				68B72BD53028A26D00613BDC /* ComposableArchitecture */,
+				68B72C083028FF5800613BDC /* RevenueCat */,
 			);
 			productName = "Cat-A-LogueTests";
 			productReference = 686BDA192F9E416E00B19735 /* Cat-A-LogueTests.xctest */;
@@ -227,6 +239,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				68B72BAC30289F0000613BDC /* XCRemoteSwiftPackageReference "swift-composable-architecture" */,
+				68B72BFF3028F8AA00613BDC /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 686BDA092F9E416D00B19735 /* Products */;
@@ -688,6 +701,14 @@
 			traits = (
 			);
 		};
+		68B72BFF3028F8AA00613BDC /* XCRemoteSwiftPackageReference "purchases-ios-spm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/RevenueCat/purchases-ios-spm.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.83.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -700,6 +721,26 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 68B72BAC30289F0000613BDC /* XCRemoteSwiftPackageReference "swift-composable-architecture" */;
 			productName = ComposableArchitecture;
+		};
+		68B72C003028F8AA00613BDC /* ReceiptParser */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 68B72BFF3028F8AA00613BDC /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = ReceiptParser;
+		};
+		68B72C023028F8AA00613BDC /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 68B72BFF3028F8AA00613BDC /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCat;
+		};
+		68B72C043028F8AA00613BDC /* RevenueCatUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 68B72BFF3028F8AA00613BDC /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCatUI;
+		};
+		68B72C083028FF5800613BDC /* RevenueCat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 68B72BFF3028F8AA00613BDC /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
+			productName = RevenueCat;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

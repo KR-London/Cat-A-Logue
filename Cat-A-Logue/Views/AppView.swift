@@ -6,6 +6,11 @@ import SwiftUI
 import UIKit
 #endif
 
+#if canImport(RevenueCatUI)
+import RevenueCat
+import RevenueCatUI
+#endif
+
 /// Root view: the catalogue grid, a toolbar button to add a cat (camera or library), the capture
 /// sheet, and navigation into per-cat detail screens.
 struct AppView: View {
@@ -61,7 +66,21 @@ struct AppView: View {
             CaptureView(store: captureStore)
         }
         .sheet(isPresented: $showSettings) {
-            SettingsView(matchingThreshold: $matchingThreshold)
+            SettingsView(
+                matchingThreshold: $matchingThreshold,
+                isPremium: store.isPremium,
+                onUnlock: {
+                    showSettings = false
+                    store.send(.paywallPresentationChanged(true))
+                },
+                onRestore: { store.send(.restorePurchasesTapped) }
+            )
+        }
+        .sheet(isPresented: $store.presentingPaywall.sending(\.paywallPresentationChanged)) {
+            PaywallSheet(
+                onPurchased: { store.send(.entitlementUpdated(true)) },
+                onEntitlementChanged: { store.send(.entitlementUpdated($0)) }
+            )
         }
         .confirmationDialog("Add a cat", isPresented: $showSourceDialog, titleVisibility: .visible) {
             #if os(iOS)
@@ -81,6 +100,9 @@ struct AppView: View {
                 }
                 photoItem = nil
             }
+        }
+        .onChange(of: store.selectedCatalogueKind) { _, kind in
+            selectedCatalogueKindRaw = kind.rawValue
         }
         #if os(iOS)
         .fullScreenCover(isPresented: $showCamera) {
@@ -132,11 +154,28 @@ struct AppView: View {
 
 private struct SettingsView: View {
     @Binding var matchingThreshold: Double
+    let isPremium: Bool
+    let onUnlock: () -> Void
+    let onRestore: () -> Void
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    if isPremium {
+                        Label("Cat-A-Logue Plus unlocked", systemImage: "checkmark.seal.fill")
+                            .foregroundStyle(.green)
+                    } else {
+                        Button("Unlock Cat-A-Logue Plus") { onUnlock() }
+                        Button("Restore Purchases") { onRestore() }
+                    }
+                } header: {
+                    Text("Cat-A-Logue Plus")
+                } footer: {
+                    Text("Add unlimited sightings across every catalogue with a one-time purchase.")
+                }
+
                 Section("Matching") {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
@@ -145,7 +184,7 @@ private struct SettingsView: View {
                             Text(matchingThreshold.formatted(.percent.precision(.fractionLength(0))))
                                 .foregroundStyle(.secondary)
                         }
-                        Slider(value: $matchingThreshold, in: 0.5...0.95, step: 0.05)
+                        Slider(value: $matchingThreshold, in: 0.3...0.95, step: 0.05)
                     }
                 }
             }
@@ -161,3 +200,53 @@ private struct SettingsView: View {
         }
     }
 }
+
+/// The paywall sheet. Uses RevenueCatUI's remotely-configured paywall when the SDK is linked;
+/// otherwise shows a graceful placeholder so the app builds and the flow is testable.
+private struct PaywallSheet: View {
+    let onPurchased: () -> Void
+    let onEntitlementChanged: (Bool) -> Void
+
+    var body: some View {
+        #if canImport(RevenueCatUI)
+        PaywallView(displayCloseButton: true)
+            .onPurchaseCompleted { _ in onPurchased() }
+            .onRestoreCompleted { info in
+                onEntitlementChanged(info.entitlements.active[Plus.entitlement] != nil)
+            }
+        #else
+        PaywallPlaceholderView()
+        #endif
+    }
+}
+
+#if !canImport(RevenueCatUI)
+/// Shown until the RevenueCat package is added. Explains what Plus offers.
+private struct PaywallPlaceholderView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 16) {
+                Image(systemName: "cat.fill")
+                    .font(.system(size: 56))
+                    .foregroundStyle(.tint)
+                Text("Cat-A-Logue Plus")
+                    .font(.title.bold())
+                Text("Unlock unlimited sightings across every catalogue with a one-time purchase.")
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+                Text("Add the RevenueCat package to enable purchasing.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
+            .padding()
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Close") { dismiss() }
+                }
+            }
+        }
+    }
+}
+#endif

@@ -23,8 +23,9 @@ struct MatchSuggestion: Equatable, Sendable {
         sceneVisualDistance.map(Self.similarity(for:))
     }
 
-    /// Distance at which similarity reaches 0. Feature-print distances are typically ~0...2.
-    static let referenceDistance = 1.5
+    /// Distance at which similarity reaches 0. Vision feature-print distances commonly exceed 1.0,
+    /// so this keeps the user-facing percentage calibrated for real captures.
+    static let referenceDistance = 3.0
 
     static func similarity(for distance: Float) -> Double {
         let normalised = Double(distance) / referenceDistance
@@ -84,21 +85,26 @@ struct CatMatcher: Sendable {
                     continue
                 }
 
-                let storedCatPrint = sighting.catFeaturePrintData ?? sighting.featurePrintData
-                guard let storedCatPrint,
-                      let catDistance = try? distance(candidateCatFeaturePrint, storedCatPrint) else {
-                    continue
-                }
-
-                let catSimilarity = MatchSuggestion.similarity(for: catDistance)
-                guard catSimilarity >= minimumCatSimilarity else { continue }
-
+                let storedCatPrint = sighting.catFeaturePrintData
                 let sceneDistance: Float?
                 if let candidateSceneFeaturePrint, let storedScenePrint = sighting.featurePrintData {
                     sceneDistance = try? distance(candidateSceneFeaturePrint, storedScenePrint)
                 } else {
                     sceneDistance = nil
                 }
+
+                let catDistance: Float?
+                if let storedCatPrint {
+                    catDistance = try? distance(candidateCatFeaturePrint, storedCatPrint)
+                } else {
+                    // Legacy sightings only stored whole-scene prints. Compare scene-to-scene rather
+                    // than crop-to-scene so existing catalogues can still produce matches.
+                    catDistance = sceneDistance
+                }
+                guard let catDistance else { continue }
+
+                let catSimilarity = MatchSuggestion.similarity(for: catDistance)
+                guard catSimilarity >= minimumCatSimilarity else { continue }
 
                 let sceneSimilarity = sceneDistance.map(MatchSuggestion.similarity(for:)) ?? catSimilarity
                 let clampedSceneWeight = max(0, min(1, sceneWeight))

@@ -13,8 +13,10 @@ struct AppFeatureTests {
 
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
+        } withDependencies: {
+            $0.catStore.load = { _ in [stored] }
+            $0.purchases = .previewValue
         }
-        store.dependencies.catStore.load = { _ in [stored] }
 
         await store.send(.task(.cats)) { $0.isLoading = true }
         await store.receive(\.catsLoaded) {
@@ -65,6 +67,7 @@ struct AppFeatureTests {
 
         await store.send(.capture(.presented(.delegate(.addSighting(request))))) {
             $0.capture = nil
+            $0.freeEntriesUsed = 1
         }
         await store.receive(\.catsLoaded) {
             $0.cats = [expected]
@@ -105,9 +108,58 @@ struct AppFeatureTests {
 
         await store.send(.capture(.presented(.delegate(.addSighting(request))))) {
             $0.capture = nil
+            $0.freeEntriesUsed = 1
         }
         await store.receive(\.catsLoaded) {
             $0.cats = [expected]
+        }
+    }
+
+    @Test func freeUserAtTheEntryLimitSeesPaywallInsteadOfCapture() async {
+        var initial = AppFeature.State()
+        initial.freeEntriesUsed = AppFeature.freeEntryLimit
+
+        let store = TestStore(initialState: initial) {
+            AppFeature()
+        }
+
+        await store.send(.imageCaptured(Data([1]), matchThreshold: 0.70)) {
+            $0.pendingCapture = AppFeature.State.PendingCapture(imageData: Data([1]), matchThreshold: 0.70)
+            $0.presentingPaywall = true
+        }
+    }
+
+    @Test func premiumUserAtTheEntryLimitCanStillCapture() async {
+        var initial = AppFeature.State()
+        initial.freeEntriesUsed = AppFeature.freeEntryLimit
+
+        let store = TestStore(initialState: initial) {
+            AppFeature()
+        }
+
+        await store.send(.entitlementUpdated(true)) { $0.isPremium = true }
+        await store.send(.imageCaptured(Data([1]), matchThreshold: 0.70)) {
+            $0.capture = CaptureFeature.State(imageData: Data([1]), cats: [], catalogueKind: .cats, matchThreshold: 0.70)
+        }
+    }
+
+    @Test func purchasingUnlocksAndReplaysTheHeldCapture() async {
+        var initial = AppFeature.State()
+        initial.freeEntriesUsed = AppFeature.freeEntryLimit
+
+        let store = TestStore(initialState: initial) {
+            AppFeature()
+        }
+
+        await store.send(.imageCaptured(Data([7]), matchThreshold: 0.70)) {
+            $0.pendingCapture = AppFeature.State.PendingCapture(imageData: Data([7]), matchThreshold: 0.70)
+            $0.presentingPaywall = true
+        }
+        await store.send(.entitlementUpdated(true)) {
+            $0.isPremium = true
+            $0.presentingPaywall = false
+            $0.pendingCapture = nil
+            $0.capture = CaptureFeature.State(imageData: Data([7]), cats: [], catalogueKind: .cats, matchThreshold: 0.70)
         }
     }
 }

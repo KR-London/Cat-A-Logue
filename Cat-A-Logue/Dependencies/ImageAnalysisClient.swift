@@ -79,18 +79,19 @@ private func archiveFeaturePrint(_ observation: VNFeaturePrintObservation) throw
 }
 
 private func catalogueClassification(in imageData: Data) throws -> AnimalClassification? {
+    let animalObservations = try animalObservations(in: imageData)
+    let imageClassifications = try imageClassifications(in: imageData)
     var candidates: [AnimalClassification] = []
 
-    if let cat = try animalObservation(in: imageData, matching: .cats),
-       let confidence = classificationConfidence(for: .cats, in: cat) {
-        candidates.append(AnimalClassification(catalogueKind: .cats, confidence: confidence))
-    }
-    if let dog = try animalObservation(in: imageData, matching: .dogs),
-       let confidence = classificationConfidence(for: .dogs, in: dog) {
-        candidates.append(AnimalClassification(catalogueKind: .dogs, confidence: confidence))
-    }
-    if let birdConfidence = try birdClassificationConfidence(in: imageData) {
-        candidates.append(AnimalClassification(catalogueKind: .birds, confidence: birdConfidence))
+    for kind in CatalogueKind.allCases {
+        if let confidence = animalObservations
+            .compactMap({ animalClassificationConfidence(for: kind, in: $0) })
+            .max() {
+            candidates.append(AnimalClassification(catalogueKind: kind, confidence: confidence))
+        }
+        if let confidence = imageClassificationConfidence(for: kind, in: imageClassifications) {
+            candidates.append(AnimalClassification(catalogueKind: kind, confidence: confidence))
+        }
     }
 
     return candidates.max { $0.confidence < $1.confidence }
@@ -100,39 +101,66 @@ private func animalObservation(
     in imageData: Data,
     matching kind: CatalogueKind
 ) throws -> VNRecognizedObjectObservation? {
-    let request = VNRecognizeAnimalsRequest()
-    try VNImageRequestHandler(data: imageData).perform([request])
-    return request.results?
-        .filter { classificationConfidence(for: kind, in: $0) != nil }
+    try animalObservations(in: imageData)
+        .filter { animalClassificationConfidence(for: kind, in: $0) != nil }
         .max { $0.confidence < $1.confidence }
 }
 
-private func classificationConfidence(
+private func animalObservations(in imageData: Data) throws -> [VNRecognizedObjectObservation] {
+    let request = VNRecognizeAnimalsRequest()
+    try VNImageRequestHandler(data: imageData).perform([request])
+    return request.results ?? []
+}
+
+private func animalClassificationConfidence(
     for kind: CatalogueKind,
     in observation: VNRecognizedObjectObservation
 ) -> Double? {
-    let identifier: String
-    switch kind {
-    case .cats:
-        identifier = "cat"
-    case .dogs:
-        identifier = "dog"
-    case .birds:
-        return nil
-    }
-
-    return observation.labels
-        .first { $0.identifier.caseInsensitiveCompare(identifier) == .orderedSame }
-        .map { Double($0.confidence * observation.confidence) }
-}
-
-private func birdClassificationConfidence(in imageData: Data) throws -> Double? {
-    let request = VNClassifyImageRequest()
-    try VNImageRequestHandler(data: imageData).perform([request])
-    return request.results?
-        .filter { $0.identifier.localizedCaseInsensitiveContains("bird") }
+    observation.labels
+        .filter { matchesCatalogueKeyword($0.identifier, for: kind) }
         .map { Double($0.confidence) }
         .max()
+}
+
+private func imageClassifications(in imageData: Data) throws -> [VNClassificationObservation] {
+    let request = VNClassifyImageRequest()
+    try VNImageRequestHandler(data: imageData).perform([request])
+    return request.results ?? []
+}
+
+private func imageClassificationConfidence(
+    for kind: CatalogueKind,
+    in observations: [VNClassificationObservation]
+) -> Double? {
+    observations
+        .filter { matchesCatalogueKeyword($0.identifier, for: kind) }
+        .map { Double($0.confidence) }
+        .max()
+}
+
+private func matchesCatalogueKeyword(_ identifier: String, for kind: CatalogueKind) -> Bool {
+    let normalized = identifier.lowercased()
+    return catalogueKeywords(for: kind).contains { normalized.contains($0) }
+}
+
+private func catalogueKeywords(for kind: CatalogueKind) -> [String] {
+    switch kind {
+    case .cats:
+        return [
+            "cat", "kitten", "feline", "tabby", "siamese", "persian", "ragdoll", "maine coon",
+            "british shorthair", "egyptian", "tortoiseshell", "calico"
+        ]
+    case .birds:
+        return [
+            "bird", "sparrow", "robin", "crow", "raven", "duck", "goose", "swan", "gull", "owl",
+            "hawk", "eagle", "falcon", "parrot", "pigeon", "dove", "chicken", "hen", "finch"
+        ]
+    case .dogs:
+        return [
+            "dog", "puppy", "canine", "hound", "retriever", "terrier", "spaniel", "poodle",
+            "shepherd", "chihuahua", "corgi", "bulldog", "beagle", "collie", "husky", "dachshund"
+        ]
+    }
 }
 
 private func catObservation(in imageData: Data) throws -> VNRecognizedObjectObservation? {

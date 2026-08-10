@@ -6,11 +6,14 @@ import SwiftUI
 struct CatalogueGridView: View {
     let cats: IdentifiedArrayOf<Cat>
 
-    private let columns = [GridItem(.adaptive(minimum: 160, maximum: 240), spacing: 16)]
+    private let cardSpacing: CGFloat = 16
+    private let columns = [
+        GridItem(.adaptive(minimum: 170, maximum: 220), spacing: 16, alignment: .top)
+    ]
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: columns, spacing: 16) {
+            LazyVGrid(columns: columns, alignment: .center, spacing: cardSpacing) {
                 ForEach(cats) { cat in
                     NavigationLink(
                         state: AppFeature.Path.State.detail(CatDetailFeature.State(cat: cat))
@@ -18,9 +21,11 @@ struct CatalogueGridView: View {
                         CatCardView(cat: cat)
                     }
                     .buttonStyle(.plain)
+                    .frame(maxWidth: .infinity)
                 }
             }
-            .padding(16)
+            .padding(.horizontal, cardSpacing)
+            .padding(.vertical, 12)
         }
     }
 }
@@ -31,7 +36,7 @@ struct EmptyCatalogueView: View {
         ContentUnavailableView {
             Label("No cats yet", systemImage: "pawprint.circle")
         } description: {
-            Text("Tap ＋ to photograph your first neighbourhood cat.")
+            Text("Tap + to photograph your first neighbourhood cat.")
         }
     }
 }

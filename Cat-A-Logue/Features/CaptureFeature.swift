@@ -1,5 +1,8 @@
 import ComposableArchitecture
 import Foundation
+import os
+
+private let analysisLogger = Logger(subsystem: "Cat-A-Logue", category: "ImageAnalysis")
 
 /// Drives the "new sighting" flow: analyse a freshly captured photo, suggest which known cat it is
 /// (or a new cat), let the user confirm/override, then hand the confirmed sighting to the parent.
@@ -23,7 +26,11 @@ struct CaptureFeature {
         var classification: AnimalClassification?
         var needsClassificationReview = false
         var isRejected = false
+        /// On-device analysis couldn't run (e.g. Vision's ML models are unavailable). The photo is
+        /// still fully savable — the user just picks the catalogue and entry manually.
+        var analysisFailed = false
         var matchThreshold = 0.70
+        var classificationThreshold = 0.15
 
         var selection: Selection = .newCat
         var draftName = ""
@@ -76,7 +83,8 @@ struct CaptureFeature {
             catFeaturePrint: Data?,
             featurePrint: Data?,
             classification: AnimalClassification?,
-            suggestion: MatchSuggestion?
+            suggestion: MatchSuggestion?,
+            analysisFailed: Bool
         )
         case selectCatalogueKind(CatalogueKind)
         case rejectClassificationChanged(Bool)
@@ -126,21 +134,42 @@ struct CaptureFeature {
                 let distance = imageAnalysis.distance
                 let currentLocation = locationClient.currentLocation
                 return .run { send in
-                    let classification = try? await classifyCatalogue(imageData)
-                    let catFeaturePrint = try? await catFeaturePrint(imageData)
-                    let featurePrint = try? await featurePrint(imageData)
+                    // Track whether any ML-backed analysis actually failed (vs. simply finding no
+                    // animal). Failures are logged and surfaced so they don't masquerade as a miss.
+                    var analysisFailed = false
+
+                    let classification: AnimalClassification?
+                    do {
+                        classification = try await classifyCatalogue(imageData)
+                    } catch {
+                        classification = nil
+                        analysisFailed = true
+                        analysisLogger.error("Catalogue classification failed: \(error.localizedDescription, privacy: .public)")
+                    }
+
+                    var catPrintResult: Data?
+                    var scenePrintResult: Data?
+                    do {
+                        catPrintResult = try await catFeaturePrint(imageData)
+                        scenePrintResult = try await featurePrint(imageData)
+                    } catch {
+                        analysisFailed = true
+                        analysisLogger.error("Feature print generation failed: \(error.localizedDescription, privacy: .public)")
+                    }
+
                     let suggestion = matcher.bestMatch(
-                        candidateCatFeaturePrint: catFeaturePrint,
-                        candidateSceneFeaturePrint: featurePrint,
+                        candidateCatFeaturePrint: catPrintResult,
+                        candidateSceneFeaturePrint: scenePrintResult,
                         candidateCoordinate: nil,
                         cats: cats,
                         distance: { try distance($0, $1) }
                     )
                     await send(.analysisResponse(
-                        catFeaturePrint: catFeaturePrint,
-                        featurePrint: featurePrint,
+                        catFeaturePrint: catPrintResult,
+                        featurePrint: scenePrintResult,
                         classification: classification,
-                        suggestion: suggestion
+                        suggestion: suggestion,
+                        analysisFailed: analysisFailed
                     ))
 
                     let coordinate = try? await currentLocation()
@@ -151,16 +180,31 @@ struct CaptureFeature {
                 state.coordinate = coordinate
                 return .none
 
-            case let .analysisResponse(catFeaturePrint, featurePrint, classification, suggestion):
+            case let .analysisResponse(catFeaturePrint, featurePrint, classification, suggestion, analysisFailed):
                 state.isAnalyzing = false
+                state.analysisFailed = analysisFailed
                 state.catFeaturePrintData = catFeaturePrint
                 state.featurePrintData = featurePrint
                 state.classification = classification
-                let confidentKind = classification?.confidence ?? 0 >= state.matchThreshold
+
+                // Job 1 — Routing: which catalogue (cat / bird / dog) is this? We trust a confident
+                // classification, or a confident match to an existing entry in the current catalogue
+                // (which itself tells us the kind). If neither, we ask the user to confirm the
+                // catalogue — but uncertainty here only prompts a confirmation, it NEVER discards the
+                // photo. Rejection stays a deliberate user choice via the "Reject this photo" toggle.
+                let classificationIsConfident = (classification?.confidence ?? 0) >= state.classificationThreshold
+                let matchesCurrentCatalogue = suggestion != nil
+                let confidentKind = classificationIsConfident || matchesCurrentCatalogue
                 state.needsClassificationReview = !confidentKind
-                state.isRejected = !confidentKind
-                state.selectedCatalogueKind = confidentKind ? classification?.catalogueKind ?? state.catalogueKind : state.catalogueKind
+                state.isRejected = false
+                state.selectedCatalogueKind = classificationIsConfident
+                    ? classification?.catalogueKind ?? state.catalogueKind
+                    : state.catalogueKind
                 state.showNotACatWarning = state.selectedCatalogueKind != .cats
+
+                // Job 2 — Matching: which specific entry is this? A suggestion is only relevant when
+                // it belongs to the catalogue we're routing to; otherwise start a new entry. Failing
+                // to match an existing entry just defaults to "new" — it is not a rejection.
                 let suggestionIsForCurrentCatalogue = state.selectedCatalogueKind == state.catalogueKind
                 state.suggestion = suggestionIsForCurrentCatalogue ? suggestion : nil
                 // Default to the suggested item so the common case is a single tap to confirm.

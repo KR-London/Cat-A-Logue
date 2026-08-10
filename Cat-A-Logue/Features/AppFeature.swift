@@ -11,13 +11,29 @@ struct AppFeature {
         case detail(CatDetailFeature)
     }
 
+    /// Free users may create this many entries before the paywall gates further captures.
+    static let freeEntryLimit = 10
+
     @ObservableState
     struct State: Equatable {
         var selectedCatalogueKind: CatalogueKind = .cats
         var cats: IdentifiedArrayOf<Cat> = []
         var isLoading = false
+        /// Whether the "Cat-A-Logue Plus" entitlement is active (source of truth: RevenueCat).
+        var isPremium = false
+        var presentingPaywall = false
+        /// A capture held back while the paywall is shown, replayed after a successful purchase.
+        var pendingCapture: PendingCapture?
+        /// Lifetime count of entries a free user has created, gating the paywall. Persisted so the
+        /// limit survives relaunches.
+        var freeEntriesUsed = 0
         var path = StackState<Path.State>()
         @Presents var capture: CaptureFeature.State?
+
+        struct PendingCapture: Equatable {
+            var imageData: Data
+            var matchThreshold: Double
+        }
     }
 
     enum Action {
@@ -28,13 +44,31 @@ struct AppFeature {
         case imageCaptured(Data, matchThreshold: Double)
         case capture(PresentationAction<CaptureFeature.Action>)
         case path(StackActionOf<Path>)
+        /// Latest entitlement state from RevenueCat.
+        case entitlementUpdated(Bool)
+        /// Paywall sheet presentation toggled (e.g. user swiped it away).
+        case paywallPresentationChanged(Bool)
+        case restorePurchasesTapped
     }
+
+    private enum CancelID { case premiumUpdates }
 
     var body: some ReducerOf<Self> {
         Reduce { state, action in
             switch action {
             case let .task(kind):
-                return loadCatalogue(kind, state: &state)
+                @Dependency(\.purchases) var purchases
+                // Observe entitlement changes for the app's lifetime. RevenueCat's stream emits the
+                // current value immediately, so this also does the initial hydration.
+                return .merge(
+                    loadCatalogue(kind, state: &state),
+                    .run { send in
+                        for await isPremium in purchases.premiumUpdates() {
+                            await send(.entitlementUpdated(isPremium))
+                        }
+                    }
+                    .cancellable(id: CancelID.premiumUpdates, cancelInFlight: true)
+                )
 
             case let .catalogueSelected(kind):
                 guard kind != state.selectedCatalogueKind else { return .none }
@@ -49,6 +83,13 @@ struct AppFeature {
                 return .none
 
             case let .imageCaptured(data, matchThreshold):
+                // Gate: free users past the entry limit see the paywall instead of the capture
+                // sheet. The capture is stashed and replayed if they purchase.
+                if !state.isPremium, state.freeEntriesUsed >= Self.freeEntryLimit {
+                    state.pendingCapture = State.PendingCapture(imageData: data, matchThreshold: matchThreshold)
+                    state.presentingPaywall = true
+                    return .none
+                }
                 state.capture = CaptureFeature.State(
                     imageData: data,
                     cats: state.cats,
@@ -62,6 +103,8 @@ struct AppFeature {
                 @Dependency(\.uuid) var uuid
                 @Dependency(\.date.now) var now
                 state.capture = nil
+                // Count every saved entry so the free limit is enforced across relaunches.
+                state.freeEntriesUsed += 1
                 let isCurrentCatalogue = request.catalogueKind == state.selectedCatalogueKind
                 state.selectedCatalogueKind = request.catalogueKind
                 state.path.removeAll()
@@ -78,6 +121,37 @@ struct AppFeature {
 
             case .capture:
                 return .none
+
+            case let .entitlementUpdated(isPremium):
+                state.isPremium = isPremium
+                guard isPremium else { return .none }
+                // Purchase (or restore) succeeded: dismiss the paywall and resume any held capture.
+                state.presentingPaywall = false
+                if let pending = state.pendingCapture {
+                    state.pendingCapture = nil
+                    state.capture = CaptureFeature.State(
+                        imageData: pending.imageData,
+                        cats: state.cats,
+                        catalogueKind: state.selectedCatalogueKind,
+                        matchThreshold: pending.matchThreshold
+                    )
+                }
+                return .none
+
+            case let .paywallPresentationChanged(isPresented):
+                state.presentingPaywall = isPresented
+                // Dismissing the paywall without purchasing abandons the held capture.
+                if !isPresented {
+                    state.pendingCapture = nil
+                }
+                return .none
+
+            case .restorePurchasesTapped:
+                @Dependency(\.purchases) var purchases
+                return .run { send in
+                    let active = (try? await purchases.restore()) ?? false
+                    await send(.entitlementUpdated(active))
+                }
 
             case let .path(.element(id: _, action: .detail(.delegate(.catUpdated(cat))))):
                 @Dependency(\.catStore) var catStore
