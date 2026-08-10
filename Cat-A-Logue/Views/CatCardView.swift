@@ -23,9 +23,8 @@ struct CatCardView: View {
             StatBarsView(stats: cat.stats, catalogueKind: catalogueKind, compact: true)
                 .padding(Layout.contentPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(maxHeight: .infinity, alignment: .top)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, alignment: .top)
         .background(.regularMaterial)
         .clipShape(RoundedRectangle(cornerRadius: Layout.cornerRadius, style: .continuous))
         .overlay {
