@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		68421D37302A59C600194E03 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 68421D36302A59C600194E03 /* SnapshotTesting */; };
 		68B72BD43028A26600613BDC /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72BD33028A26600613BDC /* ComposableArchitecture */; };
 		68B72BD63028A26D00613BDC /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72BD53028A26D00613BDC /* ComposableArchitecture */; };
 		68B72C013028F8AA00613BDC /* ReceiptParser in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72C003028F8AA00613BDC /* ReceiptParser */; };
@@ -85,6 +86,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				68421D37302A59C600194E03 /* SnapshotTesting in Frameworks */,
 				68B72C093028FF5800613BDC /* RevenueCat in Frameworks */,
 				68B72BD63028A26D00613BDC /* ComposableArchitecture in Frameworks */,
 			);
@@ -177,6 +179,7 @@
 			packageProductDependencies = (
 				68B72BD53028A26D00613BDC /* ComposableArchitecture */,
 				68B72C083028FF5800613BDC /* RevenueCat */,
+				68421D36302A59C600194E03 /* SnapshotTesting */,
 			);
 			productName = "Cat-A-LogueTests";
 			productReference = 686BDA192F9E416E00B19735 /* Cat-A-LogueTests.xctest */;
@@ -240,6 +243,7 @@
 			packageReferences = (
 				68B72BAC30289F0000613BDC /* XCRemoteSwiftPackageReference "swift-composable-architecture" */,
 				68B72BFF3028F8AA00613BDC /* XCRemoteSwiftPackageReference "purchases-ios-spm" */,
+				68421D35302A59C600194E03 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 686BDA092F9E416D00B19735 /* Products */;
@@ -691,6 +695,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		68421D35302A59C600194E03 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-snapshot-testing.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.19.4;
+			};
+		};
 		68B72BAC30289F0000613BDC /* XCRemoteSwiftPackageReference "swift-composable-architecture" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/pointfreeco/swift-composable-architecture.git";
@@ -712,6 +724,11 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
+		68421D36302A59C600194E03 /* SnapshotTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 68421D35302A59C600194E03 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
+			productName = SnapshotTesting;
+		};
 		68B72BD33028A26600613BDC /* ComposableArchitecture */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 68B72BAC30289F0000613BDC /* XCRemoteSwiftPackageReference "swift-composable-architecture" */;

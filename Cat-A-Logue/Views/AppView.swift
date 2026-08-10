@@ -18,6 +18,7 @@ struct AppView: View {
 
     @AppStorage("selectedCatalogueKind") private var selectedCatalogueKindRaw = CatalogueKind.cats.rawValue
     @AppStorage("matchingThreshold") private var matchingThreshold = 0.70
+    @AppStorage("showSightingLocation") private var showSightingLocation = true
     @State private var showSourceDialog = false
     @State private var showLibrary = false
     @State private var showSettings = false
@@ -72,6 +73,7 @@ struct AppView: View {
         .sheet(isPresented: $showSettings) {
             SettingsView(
                 matchingThreshold: $matchingThreshold,
+                showSightingLocation: $showSightingLocation,
                 isPremium: store.isPremium,
                 onUnlock: {
                     showSettings = false
@@ -158,6 +160,7 @@ struct AppView: View {
 
 private struct SettingsView: View {
     @Binding var matchingThreshold: Double
+    @Binding var showSightingLocation: Bool
     let isPremium: Bool
     let onUnlock: () -> Void
     let onRestore: () -> Void
@@ -190,6 +193,14 @@ private struct SettingsView: View {
                         }
                         Slider(value: $matchingThreshold, in: 0.3...0.95, step: 0.05)
                     }
+                }
+
+                Section {
+                    Toggle("Show sighting location", isOn: $showSightingLocation)
+                } header: {
+                    Text("Sightings")
+                } footer: {
+                    Text("Show or hide the location name on each sighting.")
                 }
             }
             .navigationTitle("Settings")

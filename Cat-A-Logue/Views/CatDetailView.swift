@@ -8,6 +8,9 @@ struct CatDetailView: View {
     /// The sighting a pending long-press deletion refers to; drives the confirmation dialog.
     @State private var sightingPendingDeletion: Sighting?
 
+    /// User preference (from Settings) for whether each sighting shows its location.
+    @AppStorage("showSightingLocation") private var showSightingLocation = true
+
     var body: some View {
         Form {
             Section {
@@ -33,6 +36,7 @@ struct CatDetailView: View {
                 ForEach(store.cat.sightingsByRecency) { sighting in
                     SightingRow(
                         sighting: sighting,
+                        showLocation: showSightingLocation,
                         placeName: Binding(
                             get: { sighting.placeName ?? "" },
                             set: { store.send(.setSightingPlaceName(sighting.id, $0)) }
@@ -76,6 +80,7 @@ struct CatDetailView: View {
 /// A single sighting row: thumbnail, date, notes, and an editable, friendly place name.
 private struct SightingRow: View {
     let sighting: Sighting
+    let showLocation: Bool
     @Binding var placeName: String
 
     var body: some View {
@@ -92,15 +97,21 @@ private struct SightingRow: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-                HStack(spacing: 4) {
-                    Image(systemName: "mappin.and.ellipse")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    TextField("Add a place name", text: $placeName)
-                        .font(.caption)
-                        .textFieldStyle(.plain)
+                if showLocation {
+                    locationField
                 }
             }
+        }
+    }
+
+    private var locationField: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "mappin.and.ellipse")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            TextField("Add a place name", text: $placeName)
+                .font(.caption)
+                .textFieldStyle(.plain)
         }
     }
 }
