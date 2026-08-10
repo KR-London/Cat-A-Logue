@@ -339,8 +339,8 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Cat-A-Logue/Info.plist";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Cat-A-Logue uses the camera so you can photograph cat sightings.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Cat-A-Logue uses your location to save where a cat sighting was photographed.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Cat-A-Logue uses the camera so you can take a photo of a cat to add it to your catalogue.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Cat-A-Logue records where you spotted each cat so you can see your sightings on a map. Your location is only used when you add a sighting.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Cat-A-Logue lets you choose existing photos of cats to add to your catalogue.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -397,8 +397,8 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Cat-A-Logue/Info.plist";
-				INFOPLIST_KEY_NSCameraUsageDescription = "Cat-A-Logue uses the camera so you can photograph cat sightings.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Cat-A-Logue uses your location to save where a cat sighting was photographed.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Cat-A-Logue uses the camera so you can take a photo of a cat to add it to your catalogue.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Cat-A-Logue records where you spotted each cat so you can see your sightings on a map. Your location is only used when you add a sighting.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Cat-A-Logue lets you choose existing photos of cats to add to your catalogue.";
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
