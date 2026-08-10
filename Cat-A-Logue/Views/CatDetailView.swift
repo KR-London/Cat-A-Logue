@@ -22,7 +22,7 @@ struct CatDetailView: View {
             }
 
             Section("Stats") {
-                StatEditorView(stats: $store.cat.stats)
+                StatEditorView(stats: $store.cat.stats, catalogueKind: store.catalogueKind)
                     .padding(.vertical, 4)
             }
 

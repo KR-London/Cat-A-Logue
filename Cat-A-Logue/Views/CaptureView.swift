@@ -136,7 +136,7 @@ struct CaptureView: View {
         Section("New \(store.selectedCatalogueKind.singularName) details") {
             TextField("Name (e.g. Whiskers)", text: $store.draftName)
             TextField("Breed (optional)", text: $store.draftBreed)
-            StatEditorView(stats: $store.draftStats)
+            StatEditorView(stats: $store.draftStats, catalogueKind: store.selectedCatalogueKind)
                 .padding(.vertical, 4)
         }
     }

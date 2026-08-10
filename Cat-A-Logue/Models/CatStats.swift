@@ -1,6 +1,9 @@
 import Foundation
 
-/// The four Top-Trumps style attributes scored for every cat, each on a 0...10 scale.
+/// Four Top-Trumps style attribute scores, each on a 0...10 scale.
+///
+/// The stored property names are kept stable for compatibility with existing saved catalogues, while
+/// the UI presents catalogue-specific labels and icons for cats, birds, and dogs.
 struct CatStats: Equatable, Codable, Sendable {
     var cuteness: Int
     var shyness: Int
@@ -19,7 +22,7 @@ struct CatStats: Equatable, Codable, Sendable {
 }
 
 extension CatStats {
-    /// Stable metadata describing each attribute, so the UI can render/edit them generically.
+    /// Stable metadata describing each stored stat slot, so the UI can render/edit them generically.
     enum Attribute: String, CaseIterable, Identifiable, Sendable {
         case cuteness
         case shyness
@@ -28,21 +31,55 @@ extension CatStats {
 
         var id: String { rawValue }
 
-        var title: String {
-            switch self {
-            case .cuteness: "Cuteness"
-            case .shyness: "Shyness"
-            case .huntingSkill: "Hunting Skill"
-            case .grumpiness: "Grumpiness"
+        func title(for catalogueKind: CatalogueKind) -> String {
+            switch catalogueKind {
+            case .cats:
+                switch self {
+                case .cuteness: "Cuteness"
+                case .shyness: "Shyness"
+                case .huntingSkill: "Hunting Skill"
+                case .grumpiness: "Grumpiness"
+                }
+            case .birds:
+                switch self {
+                case .cuteness: "Plumage"
+                case .shyness: "Song"
+                case .huntingSkill: "Flight Skill"
+                case .grumpiness: "Boldness"
+                }
+            case .dogs:
+                switch self {
+                case .cuteness: "Friendliness"
+                case .shyness: "Energy"
+                case .huntingSkill: "Trainability"
+                case .grumpiness: "Sniffing"
+                }
             }
         }
 
-        var symbolName: String {
-            switch self {
-            case .cuteness: "heart.fill"
-            case .shyness: "eye.slash.fill"
-            case .huntingSkill: "pawprint.fill"
-            case .grumpiness: "flame.fill"
+        func symbolName(for catalogueKind: CatalogueKind) -> String {
+            switch catalogueKind {
+            case .cats:
+                switch self {
+                case .cuteness: "heart.fill"
+                case .shyness: "eye.slash.fill"
+                case .huntingSkill: "pawprint.fill"
+                case .grumpiness: "flame.fill"
+                }
+            case .birds:
+                switch self {
+                case .cuteness: "sparkles"
+                case .shyness: "music.note"
+                case .huntingSkill: "bird.fill"
+                case .grumpiness: "scope"
+                }
+            case .dogs:
+                switch self {
+                case .cuteness: "heart.fill"
+                case .shyness: "bolt.fill"
+                case .huntingSkill: "graduationcap.fill"
+                case .grumpiness: "nose.fill"
+                }
             }
         }
     }

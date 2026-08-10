@@ -3,10 +3,10 @@ import SwiftUI
 /// A Top-Trumps style card summarising one cat: cover photo, name, sighting count, and stat bars.
 struct CatCardView: View {
     let cat: Cat
+    let catalogueKind: CatalogueKind
 
     private enum Layout {
-        static let cardHeight: CGFloat = 250
-        static let imageHeight: CGFloat = 150
+        static let imageHeight: CGFloat = 154
         static let cornerRadius: CGFloat = 8
         static let contentPadding: CGFloat = 10
     }
@@ -14,18 +14,18 @@ struct CatCardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SightingImage(fileName: cat.coverPhotoFileName)
+                .frame(maxWidth: .infinity)
                 .frame(height: Layout.imageHeight)
                 .clipped()
                 .overlay(alignment: .bottomLeading) { nameBanner }
                 .overlay(alignment: .topTrailing) { sightingCountBadge }
 
-            StatBarsView(stats: cat.stats, compact: true)
+            StatBarsView(stats: cat.stats, catalogueKind: catalogueKind, compact: true)
                 .padding(Layout.contentPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .frame(maxHeight: .infinity, alignment: .top)
         }
-        .frame(maxWidth: .infinity)
-        .frame(height: Layout.cardHeight, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(.regularMaterial)
         .clipShape(RoundedRectangle(cornerRadius: Layout.cornerRadius, style: .continuous))
         .overlay {

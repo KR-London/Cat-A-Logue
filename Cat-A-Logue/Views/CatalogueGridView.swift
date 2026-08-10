@@ -5,27 +5,46 @@ import SwiftUI
 /// screen via the navigation stack owned by ``AppFeature``.
 struct CatalogueGridView: View {
     let cats: IdentifiedArrayOf<Cat>
+    let catalogueKind: CatalogueKind
 
-    private let cardSpacing: CGFloat = 16
-    private let columns = [
-        GridItem(.adaptive(minimum: 170, maximum: 220), spacing: 16, alignment: .top)
-    ]
+    private enum Layout {
+        static let minimumCardWidth: CGFloat = 160
+        static let cardHeight: CGFloat = 260
+        static let spacing: CGFloat = 18
+        static let horizontalPadding: CGFloat = 18
+        static let verticalPadding: CGFloat = 16
+    }
+
+    private var columns: [GridItem] {
+        [
+            GridItem(
+                .adaptive(minimum: Layout.minimumCardWidth),
+                spacing: Layout.spacing,
+                alignment: .top
+            )
+        ]
+    }
 
     var body: some View {
         ScrollView {
-            LazyVGrid(columns: columns, alignment: .center, spacing: cardSpacing) {
+            LazyVGrid(columns: columns, alignment: .center, spacing: Layout.spacing) {
                 ForEach(cats) { cat in
                     NavigationLink(
-                        state: AppFeature.Path.State.detail(CatDetailFeature.State(cat: cat))
+                        state: AppFeature.Path.State.detail(
+                            CatDetailFeature.State(cat: cat, catalogueKind: catalogueKind)
+                        )
                     ) {
-                        CatCardView(cat: cat)
+                        CatCardView(cat: cat, catalogueKind: catalogueKind)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: Layout.cardHeight)
                     }
                     .buttonStyle(.plain)
                     .frame(maxWidth: .infinity)
+                    .frame(height: Layout.cardHeight)
                 }
             }
-            .padding(.horizontal, cardSpacing)
-            .padding(.vertical, 12)
+            .padding(.horizontal, Layout.horizontalPadding)
+            .padding(.vertical, Layout.verticalPadding)
         }
     }
 }

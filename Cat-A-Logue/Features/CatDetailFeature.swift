@@ -8,6 +8,7 @@ struct CatDetailFeature {
     @ObservableState
     struct State: Equatable, Identifiable {
         var cat: Cat
+        var catalogueKind: CatalogueKind = .cats
         var id: Cat.ID { cat.id }
     }
 
