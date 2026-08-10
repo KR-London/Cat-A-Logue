@@ -18,6 +18,7 @@ struct CaptureFeature {
         var isAnalyzing = true
         var showNotACatWarning = false
         var coordinate: Coordinate?
+        var placeName: String?
         var catFeaturePrintData: Data?
         var featurePrintData: Data?
         var suggestion: MatchSuggestion?
@@ -78,7 +79,7 @@ struct CaptureFeature {
     enum Action: BindableAction, Equatable {
         case binding(BindingAction<State>)
         case task
-        case locationResponse(Coordinate?)
+        case locationResponse(Coordinate?, placeName: String?)
         case analysisResponse(
             catFeaturePrint: Data?,
             featurePrint: Data?,
@@ -102,6 +103,7 @@ struct CaptureFeature {
     struct AddSightingRequest: Equatable {
         var imageData: Data
         var coordinate: Coordinate?
+        var placeName: String?
         var notes: String
         var catFeaturePrintData: Data?
         var featurePrintData: Data?
@@ -133,6 +135,7 @@ struct CaptureFeature {
                 let classifyCatalogue = imageAnalysis.classifyCatalogue
                 let distance = imageAnalysis.distance
                 let currentLocation = locationClient.currentLocation
+                let placeNameLookup = locationClient.placeName
                 return .run { send in
                     // Track whether any ML-backed analysis actually failed (vs. simply finding no
                     // animal). Failures are logged and surfaced so they don't masquerade as a miss.
@@ -173,11 +176,16 @@ struct CaptureFeature {
                     ))
 
                     let coordinate = try? await currentLocation()
-                    await send(.locationResponse(coordinate))
+                    var placeName: String?
+                    if let coordinate {
+                        placeName = await placeNameLookup(coordinate)
+                    }
+                    await send(.locationResponse(coordinate, placeName: placeName))
                 }
 
-            case let .locationResponse(coordinate):
+            case let .locationResponse(coordinate, placeName):
                 state.coordinate = coordinate
+                state.placeName = placeName
                 return .none
 
             case let .analysisResponse(catFeaturePrint, featurePrint, classification, suggestion, analysisFailed):
@@ -242,6 +250,7 @@ struct CaptureFeature {
                 let request = AddSightingRequest(
                     imageData: state.imageData,
                     coordinate: state.coordinate,
+                    placeName: state.placeName,
                     notes: state.draftNotes.trimmingCharacters(in: .whitespacesAndNewlines),
                     catFeaturePrintData: state.catFeaturePrintData,
                     featurePrintData: state.featurePrintData,

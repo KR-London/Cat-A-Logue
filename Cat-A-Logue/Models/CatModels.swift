@@ -73,6 +73,9 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
     var photoFileName: String
     /// Where the photo was taken, when location was available.
     var coordinate: Coordinate?
+    /// A friendly, user-editable name for where the photo was taken (e.g. "Regent's Park").
+    /// Seeded by reverse-geocoding the coordinate, then freely editable.
+    var placeName: String?
     /// Free-form notes recorded with this sighting.
     var notes: String
     /// Archived Vision `VNFeaturePrintObservation` for the cropped cat when Vision can localize one.
@@ -85,6 +88,7 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
         date: Date,
         photoFileName: String,
         coordinate: Coordinate? = nil,
+        placeName: String? = nil,
         notes: String = "",
         catFeaturePrintData: Data? = nil,
         featurePrintData: Data? = nil
@@ -93,6 +97,7 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
         self.date = date
         self.photoFileName = photoFileName
         self.coordinate = coordinate
+        self.placeName = placeName
         self.notes = notes
         self.catFeaturePrintData = catFeaturePrintData
         self.featurePrintData = featurePrintData
@@ -103,6 +108,7 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
         case date
         case photoFileName
         case coordinate
+        case placeName
         case notes
         case catFeaturePrintData
         case featurePrintData
@@ -114,6 +120,7 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
         self.date = try container.decode(Date.self, forKey: .date)
         self.photoFileName = try container.decode(String.self, forKey: .photoFileName)
         self.coordinate = try container.decodeIfPresent(Coordinate.self, forKey: .coordinate)
+        self.placeName = try container.decodeIfPresent(String.self, forKey: .placeName)
         self.notes = try container.decodeIfPresent(String.self, forKey: .notes) ?? ""
         self.catFeaturePrintData = try container.decodeIfPresent(Data.self, forKey: .catFeaturePrintData)
         self.featurePrintData = try container.decodeIfPresent(Data.self, forKey: .featurePrintData)

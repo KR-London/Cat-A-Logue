@@ -6,7 +6,7 @@ import Foundation
 @Reducer
 struct AppFeature {
     /// Destinations reachable from the navigation stack.
-    @Reducer(state: .equatable)
+    @Reducer
     enum Path {
         case detail(CatDetailFeature)
     }
@@ -42,6 +42,8 @@ struct AppFeature {
         case catsLoaded(CatalogueKind, [Cat])
         /// Sent by the view once a photo has been captured or picked.
         case imageCaptured(Data, matchThreshold: Double)
+        /// Sent when the user confirms deletion of a catalogue entry.
+        case deleteCat(Cat.ID)
         case capture(PresentationAction<CaptureFeature.Action>)
         case path(StackActionOf<Path>)
         /// Latest entitlement state from RevenueCat.
@@ -97,6 +99,13 @@ struct AppFeature {
                     matchThreshold: matchThreshold
                 )
                 return .none
+
+            case let .deleteCat(id):
+                @Dependency(\.catStore) var catStore
+                let kind = state.selectedCatalogueKind
+                state.cats.remove(id: id)
+                let cats = state.cats
+                return .run { _ in try catStore.save(Array(cats), kind) }
 
             case let .capture(.presented(.delegate(.addSighting(request)))):
                 @Dependency(\.catStore) var catStore
@@ -181,6 +190,8 @@ struct AppFeature {
     }
 }
 
+extension AppFeature.Path.State: Equatable {}
+
 /// Writes the captured image, builds the sighting, attaches it to the target item (existing or new),
 /// persists the whole catalogue, and returns the updated catalogue.
 private func applySighting(
@@ -196,6 +207,7 @@ private func applySighting(
         date: now,
         photoFileName: fileName,
         coordinate: request.coordinate,
+        placeName: request.placeName,
         notes: request.notes,
         catFeaturePrintData: request.catFeaturePrintData,
         featurePrintData: request.featurePrintData

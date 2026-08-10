@@ -32,7 +32,11 @@ struct AppView: View {
                 if store.cats.isEmpty && !store.isLoading {
                     EmptyCatalogueView()
                 } else {
-                    CatalogueGridView(cats: store.cats, catalogueKind: store.selectedCatalogueKind)
+                    CatalogueGridView(
+                        cats: store.cats,
+                        catalogueKind: store.selectedCatalogueKind,
+                        onDelete: { store.send(.deleteCat($0.id)) }
+                    )
                 }
             }
             .navigationTitle(store.selectedCatalogueKind.title)

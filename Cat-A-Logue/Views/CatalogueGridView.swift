@@ -6,6 +6,11 @@ import SwiftUI
 struct CatalogueGridView: View {
     let cats: IdentifiedArrayOf<Cat>
     let catalogueKind: CatalogueKind
+    /// Called once the user confirms deletion of an entry.
+    var onDelete: (Cat) -> Void = { _ in }
+
+    /// The entry a pending long-press deletion refers to; drives the confirmation dialog.
+    @State private var catPendingDeletion: Cat?
 
     private enum Layout {
         static let minimumCardWidth: CGFloat = 160
@@ -37,6 +42,10 @@ struct CatalogueGridView: View {
                         CatCardView(cat: cat, catalogueKind: catalogueKind)
                             .frame(maxWidth: .infinity)
                             .frame(height: Layout.cardHeight)
+                            .contentShape(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            )
+                            .onLongPressGesture { catPendingDeletion = cat }
                     }
                     .buttonStyle(.plain)
                     .frame(maxWidth: .infinity)
@@ -45,6 +54,20 @@ struct CatalogueGridView: View {
             }
             .padding(.horizontal, Layout.horizontalPadding)
             .padding(.vertical, Layout.verticalPadding)
+        }
+        .confirmationDialog(
+            "Delete \(catPendingDeletion?.name ?? "")?",
+            isPresented: Binding(
+                get: { catPendingDeletion != nil },
+                set: { if !$0 { catPendingDeletion = nil } }
+            ),
+            titleVisibility: .visible,
+            presenting: catPendingDeletion
+        ) { cat in
+            Button("Delete", role: .destructive) { onDelete(cat) }
+            Button("Cancel", role: .cancel) {}
+        } message: { cat in
+            Text("This removes \(cat.name) and \(cat.sightingCount) sighting\(cat.sightingCount == 1 ? "" : "s") from your catalogue. This can't be undone.")
         }
     }
 }

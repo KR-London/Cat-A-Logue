@@ -15,6 +15,7 @@ struct CatDetailFeature {
     enum Action: BindableAction {
         case binding(BindingAction<State>)
         case deleteSightingButtonTapped(Sighting.ID)
+        case setSightingPlaceName(Sighting.ID, String)
         case delegate(Delegate)
 
         enum Delegate: Equatable {
@@ -32,6 +33,11 @@ struct CatDetailFeature {
 
             case let .deleteSightingButtonTapped(id):
                 state.cat.sightings.remove(id: id)
+                return .send(.delegate(.catUpdated(state.cat)))
+
+            case let .setSightingPlaceName(id, name):
+                let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                state.cat.sightings[id: id]?.placeName = trimmed.isEmpty ? nil : trimmed
                 return .send(.delegate(.catUpdated(state.cat)))
 
             case .delegate:
