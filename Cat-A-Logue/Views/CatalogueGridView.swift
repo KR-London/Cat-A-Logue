@@ -1,6 +1,10 @@
 import ComposableArchitecture
 import SwiftUI
 
+#if DEBUG
+import UIKit
+#endif
+
 /// The catalogue: every neighbourhood cat as a grid of tappable cards. Each card pushes a detail
 /// screen via the navigation stack owned by ``AppFeature``.
 struct CatalogueGridView: View {
@@ -69,25 +73,64 @@ struct CatalogueGridView: View {
 
 #if DEBUG
 extension Cat {
-    /// Sample entries for previews and snapshot tests.
+    /// Sample entries whose cover photos span several aspect ratios, so previews exercise the
+    /// aspect-fill cropping rather than a placeholder. Photo file names map to ``previewPhotos``.
     static func previewSamples() -> IdentifiedArrayOf<Cat> {
-        [
-            Cat(id: UUID(uuidString: "00000000-0000-0000-0000-000000000000")!, name: "Whiskers", breed: "Tabby",
-                stats: CatStats(cuteness: 9, shyness: 3, huntingSkill: 7, grumpiness: 4)),
-            Cat(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, name: "Mr. Fluffington the Third", breed: "Maine Coon",
-                stats: CatStats(cuteness: 8, shyness: 6, huntingSkill: 5, grumpiness: 8)),
-            Cat(id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!, name: "Cleo", breed: "",
-                stats: CatStats(cuteness: 6, shyness: 9, huntingSkill: 8, grumpiness: 2)),
-            Cat(id: UUID(uuidString: "00000000-0000-0000-0000-000000000003")!, name: "Salem", breed: "British Shorthair",
-                stats: CatStats(cuteness: 7, shyness: 4, huntingSkill: 6, grumpiness: 9)),
-            Cat(id: UUID(uuidString: "00000000-0000-0000-0000-000000000004")!, name: "Biscuit", breed: "Ragdoll",
-                stats: CatStats(cuteness: 10, shyness: 5, huntingSkill: 3, grumpiness: 1)),
+        let specs: [(name: String, breed: String, file: String, stats: CatStats)] = [
+            ("Whiskers", "Tabby", "landscape.jpg", CatStats(cuteness: 9, shyness: 3, huntingSkill: 7, grumpiness: 4)),
+            ("Mr. Fluffington the Third", "Maine Coon", "portrait.jpg", CatStats(cuteness: 8, shyness: 6, huntingSkill: 5, grumpiness: 8)),
+            ("Cleo", "", "square.jpg", CatStats(cuteness: 6, shyness: 9, huntingSkill: 8, grumpiness: 2)),
+            ("Salem", "British Shorthair", "panorama.jpg", CatStats(cuteness: 7, shyness: 4, huntingSkill: 6, grumpiness: 9)),
+            ("Biscuit", "Ragdoll", "tall.jpg", CatStats(cuteness: 10, shyness: 5, huntingSkill: 3, grumpiness: 1)),
         ]
+        let cats = specs.enumerated().map { index, spec in
+            Cat(
+                id: UUID(uuidString: "00000000-0000-0000-0000-\(String(format: "%012x", index))")!,
+                name: spec.name,
+                breed: spec.breed,
+                stats: spec.stats,
+                sightings: [
+                    Sighting(
+                        id: UUID(uuidString: "00000000-0000-0000-0001-\(String(format: "%012x", index))")!,
+                        date: Date(),
+                        photoFileName: spec.file
+                    )
+                ]
+            )
+        }
+        return IdentifiedArray(uniqueElements: cats)
+    }
+
+    /// Reference cover photos keyed by file name, spanning aspect ratios from panorama to tall.
+    static let previewPhotos: [String: Data] = [
+        "landscape.jpg": previewPhoto(width: 1600, height: 900, hue: 0.08),
+        "portrait.jpg": previewPhoto(width: 900, height: 1600, hue: 0.55),
+        "square.jpg": previewPhoto(width: 1200, height: 1200, hue: 0.33),
+        "panorama.jpg": previewPhoto(width: 2400, height: 700, hue: 0.78),
+        "tall.jpg": previewPhoto(width: 700, height: 1900, hue: 0.95),
+    ]
+
+    private static func previewPhoto(width: Int, height: Int, hue: Double) -> Data {
+        let size = CGSize(width: width, height: height)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let image = renderer.image { context in
+            let cg = context.cgContext
+            UIColor(hue: CGFloat(hue), saturation: 0.55, brightness: 0.9, alpha: 1).setFill()
+            cg.fill(CGRect(origin: .zero, size: size))
+            UIColor.white.withAlphaComponent(0.7).setStroke()
+            cg.setLineWidth(CGFloat(min(width, height)) * 0.03)
+            cg.stroke(CGRect(origin: .zero, size: size).insetBy(dx: 20, dy: 20))
+            cg.move(to: .zero); cg.addLine(to: CGPoint(x: width, y: height))
+            cg.move(to: CGPoint(x: width, y: 0)); cg.addLine(to: CGPoint(x: 0, y: height))
+            cg.strokePath()
+        }
+        return image.jpegData(compressionQuality: 0.9) ?? Data()
     }
 }
 
 #Preview("Catalogue Grid") {
-    NavigationStack {
+    prepareDependencies { $0.catStore.loadImage = { name in Cat.previewPhotos[name] ?? Data() } }
+    return NavigationStack {
         CatalogueGridView(cats: Cat.previewSamples(), catalogueKind: .cats)
     }
 }
