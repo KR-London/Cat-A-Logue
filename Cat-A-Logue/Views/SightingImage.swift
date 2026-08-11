@@ -33,6 +33,8 @@ struct SightingImage: View {
     var body: some View {
         ZStack {
             if let image {
+                // Aspect-fill so non-square photos fill the frame without distortion; the
+                // surrounding clip keeps the overflow from spilling outside the view's bounds.
                 image.resizable().aspectRatio(contentMode: contentMode)
             } else {
                 Rectangle()
@@ -44,6 +46,7 @@ struct SightingImage: View {
                     }
             }
         }
+        .clipped()
         .task(id: fileName) { await load() }
     }
 
@@ -56,3 +59,14 @@ struct SightingImage: View {
         image = Image(catPhotoData: data)
     }
 }
+
+#if DEBUG
+extension SightingImage {
+    /// Creates a view that already holds its image, bypassing the async store load. Used by previews
+    /// and snapshot tests so real photos render synchronously.
+    init(contentMode: ContentMode = .fill, previewImage: Image) {
+        self.init(fileName: nil, contentMode: contentMode)
+        self._image = State(initialValue: previewImage)
+    }
+}
+#endif
