@@ -50,6 +50,48 @@ enum SnapshotScreens {
         }
     }
 
+    /// The catalogue grid — several cat cards (cover photo, name/breed, "seen" label, sighting-count
+    /// badge, and stat bars) laid out in the adaptive grid — inside a navigation stack.
+    static func catalogue(catalogueKind: CatalogueKind = .cats) async -> UIImage {
+        // Each entry's cover hue, "seen" recency (as whole days before now), and stats. The sighting
+        // date is a FIXED delta before the current date, so the card's relative "Seen N days ago"
+        // label renders identically on every run instead of drifting as real time passes.
+        let specs: [(name: String, breed: String, hue: Double, daysAgo: Int, stats: CatStats)] = [
+            ("Whiskers", "Tabby", 0.08, 2, CatStats(cuteness: 9, shyness: 3, huntingSkill: 7, grumpiness: 4)),
+            ("Mr. Fluffington the Third", "Maine Coon", 0.55, 3, CatStats(cuteness: 8, shyness: 6, huntingSkill: 5, grumpiness: 8)),
+            ("Cleo", "", 0.33, 4, CatStats(cuteness: 6, shyness: 9, huntingSkill: 8, grumpiness: 2)),
+            ("Salem", "British Shorthair", 0.78, 5, CatStats(cuteness: 7, shyness: 4, huntingSkill: 6, grumpiness: 9)),
+            ("Biscuit", "Ragdoll", 0.95, 6, CatStats(cuteness: 10, shyness: 5, huntingSkill: 3, grumpiness: 1)),
+        ]
+
+        var images: [String: Data] = [:]
+        var cats: [Cat] = []
+        for (index, spec) in specs.enumerated() {
+            let fileName = "grid-\(index).jpg"
+            images[fileName] = photo(width: 1600, height: 900, hue: spec.hue)
+            cats.append(
+                Cat(
+                    id: gridID(index),
+                    name: spec.name,
+                    breed: spec.breed,
+                    stats: spec.stats,
+                    sightings: [
+                        Sighting(
+                            id: gridID(100 + index),
+                            date: Date().addingTimeInterval(-Double(spec.daysAgo) * 86_400),
+                            photoFileName: fileName
+                        )
+                    ]
+                )
+            )
+        }
+        let catalogueCats = IdentifiedArray(uniqueElements: cats)
+
+        return await withSnapshotDependencies(images: images) {
+            await render(NavigationStack { CatalogueGridView(cats: catalogueCats, catalogueKind: catalogueKind) })
+        }
+    }
+
     // MARK: - Internals
 
     /// Runs `body` with the deterministic dependencies the screens reach for: an in-memory photo
@@ -110,5 +152,27 @@ enum SnapshotScreens {
             context.fill(CGRect(origin: .zero, size: size))
         }.jpegData(compressionQuality: 0.9) ?? Data()
     }()
+
+    /// A JPEG-encoded, solid-hued reference photo with a border and diagonals, so aspect-fill crops
+    /// are obvious in the snapshot.
+    private static func photo(width: Int, height: Int, hue: Double) -> Data {
+        let size = CGSize(width: width, height: height)
+        return UIGraphicsImageRenderer(size: size).image { context in
+            let cg = context.cgContext
+            UIColor(hue: CGFloat(hue), saturation: 0.55, brightness: 0.9, alpha: 1).setFill()
+            cg.fill(CGRect(origin: .zero, size: size))
+            UIColor.white.withAlphaComponent(0.7).setStroke()
+            cg.setLineWidth(CGFloat(min(width, height)) * 0.03)
+            cg.stroke(CGRect(origin: .zero, size: size).insetBy(dx: 20, dy: 20))
+            cg.move(to: .zero); cg.addLine(to: CGPoint(x: width, y: height))
+            cg.move(to: CGPoint(x: width, y: 0)); cg.addLine(to: CGPoint(x: 0, y: height))
+            cg.strokePath()
+        }.jpegData(compressionQuality: 0.9) ?? Data()
+    }
+
+    /// A deterministic UUID for the sample catalogue entries.
+    private static func gridID(_ value: Int) -> UUID {
+        UUID(uuidString: "00000000-0000-0000-0000-\(String(format: "%012x", value))")!
+    }
 }
 #endif

@@ -56,6 +56,14 @@ struct ViewSnapshotTests {
 
     // MARK: - Full screens (many views composed together)
 
+    /// The catalogue grid: several cat cards laid out on one screen inside a navigation stack. Each
+    /// card's most-recent sighting is dated a fixed number of days before "now", so the relative
+    /// "Seen N days ago" label renders identically on every run.
+    @Test func catalogueScreen() async {
+        let image = await SnapshotScreens.catalogue(catalogueKind: .cats)
+        assertSnapshot(of: image, as: .image(precision: 0.99, perceptualPrecision: 0.98))
+    }
+
     /// The cat detail screen: cover photo, editable profile fields, the stat editor, and the
     /// sightings list — all in a navigation stack, driven by a real `CatDetailFeature` store.
     @Test func catDetailScreen() async {
