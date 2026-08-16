@@ -56,12 +56,19 @@ struct ViewSnapshotTests {
 
     // MARK: - Full screens (many views composed together)
 
-    /// The catalogue grid: several cat cards laid out on one screen inside a navigation stack. Each
-    /// card's most-recent sighting is dated a fixed number of days before "now", so the relative
-    /// "Seen N days ago" label renders identically on every run.
-    @Test func catalogueScreen() async {
-        let image = await SnapshotScreens.catalogue(catalogueKind: .cats)
-        assertSnapshot(of: image, as: .image(precision: 0.99, perceptualPrecision: 0.98))
+    /// The catalogue grid: several cat cards laid out on one screen, whose covers span a range of
+    /// aspect ratios (landscape, portrait, square, panorama, tall). Recorded at both an iPhone and an
+    /// iPad size to guard the adaptive column count. Each card's most-recent sighting is dated a fixed
+    /// number of days before "now", so the relative "Seen N days ago" label is stable across runs.
+    @Test(arguments: SnapshotDevice.all)
+    func catalogueScreen(device: SnapshotDevice) async {
+        let image = await SnapshotScreens.catalogue(catalogueKind: .cats, size: device.size)
+        assertSnapshot(
+            of: image,
+            as: .image(precision: 0.99, perceptualPrecision: 0.98),
+            named: device.name,
+            testName: "catalogueScreen"
+        )
     }
 
     /// The cat detail screen: cover photo, editable profile fields, the stat editor, and the
@@ -187,4 +194,20 @@ struct ViewSnapshotTests {
             cg.strokePath()
         }
     }
+}
+
+/// A device canvas (in points) for the parametrised full-screen snapshots, so a single test records
+/// one reference per device.
+struct SnapshotDevice: Sendable, CustomTestStringConvertible {
+    let name: String
+    let size: CGSize
+
+    var testDescription: String { name }
+
+    /// iPhone 15/16 Pro portrait.
+    static let iPhone = SnapshotDevice(name: "iPhone", size: CGSize(width: 393, height: 852))
+    /// iPad Pro 11" portrait.
+    static let iPad = SnapshotDevice(name: "iPad", size: CGSize(width: 834, height: 1194))
+
+    static let all: [SnapshotDevice] = [.iPhone, .iPad]
 }
