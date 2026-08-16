@@ -1,3 +1,4 @@
+import ComposableArchitecture
 import SnapshotTesting
 import SwiftUI
 import Testing
@@ -13,9 +14,18 @@ import UIKit
 /// blowing out a card's height. `catCard*` guard the card's own layout, including at large
 /// Dynamic Type.
 ///
-/// Snapshots are synchronous: `SightingImage(previewImage:)` supplies a decoded image up front so
-/// there's no async store load to wait on. Reference PNGs live under
+/// The `*Screen` cases snapshot whole screens (many views composed together) — the cat detail
+/// screen and the new-sighting capture sheet — driven by real Composable Architecture stores. The
+/// store, its stub dependencies, and the rendering all live in the app module (`SnapshotScreens`),
+/// which returns a finished `UIImage`; the test only asserts on it. That boundary matters: the TCA
+/// packages are linked into both the app and this test bundle, so instantiating a live `Store` or
+/// reading a `@Dependency` override from here resolves duplicated runtime symbols and either traps
+/// or silently misses. See `SnapshotScreens` for the details.
+///
+/// Component snapshots are synchronous: `SightingImage(previewImage:)` supplies a decoded image up
+/// front so there's no async store load to wait on. Reference PNGs live under
 /// `__Snapshots__/ViewSnapshotTests/`; delete one and re-run to re-record.
+@Suite(.serialized)
 @MainActor
 struct ViewSnapshotTests {
     private var accessibilityTraits: UITraitCollection {
@@ -42,6 +52,34 @@ struct ViewSnapshotTests {
 
     @Test func emptyCatalogue() {
         assertSnapshot(of: EmptyCatalogueView().frame(width: 320, height: 320), as: .image(layout: .sizeThatFits))
+    }
+
+    // MARK: - Full screens (many views composed together)
+
+    /// The cat detail screen: cover photo, editable profile fields, the stat editor, and the
+    /// sightings list — all in a navigation stack, driven by a real `CatDetailFeature` store.
+    @Test func catDetailScreen() async {
+        let image = await SnapshotScreens.catDetail(cat: detailCat(kind: .cats), catalogueKind: .cats, images: Self.screenImages)
+        assertSnapshot(of: image, as: .image(precision: 0.99, perceptualPrecision: 0.98))
+    }
+
+    /// The same detail screen for the bird catalogue, exercising the catalogue-specific stat labels
+    /// and icons ("Plumage", "Song", "Flight Skill", "Boldness").
+    @Test func catDetailScreenBirds() async {
+        let image = await SnapshotScreens.catDetail(cat: detailCat(kind: .birds), catalogueKind: .birds, images: Self.screenImages)
+        assertSnapshot(of: image, as: .image(precision: 0.99, perceptualPrecision: 0.98))
+    }
+
+    /// The "New Sighting" capture sheet after analysis completes: the captured photo, the catalogue
+    /// guess, the "which cat is this?" chooser, and the new-cat details form.
+    @Test func newSightingScreen() async {
+        let image = await SnapshotScreens.capture(
+            imageData: Self.jpeg(width: 1200, height: 1600, hue: 0.55),
+            cats: [],
+            catalogueKind: .cats,
+            images: Self.screenImages
+        )
+        assertSnapshot(of: image, as: .image(precision: 0.99, perceptualPrecision: 0.98))
     }
 
     // MARK: - Helpers
@@ -84,6 +122,43 @@ struct ViewSnapshotTests {
         return CatCardView(cat: cat, catalogueKind: .cats)
             .frame(width: 180)
             .padding()
+    }
+
+    /// A sample cat (or bird) with a couple of dated, located sightings so the detail screen shows a
+    /// cover photo, a populated stat editor, and multiple sighting rows.
+    private func detailCat(kind: CatalogueKind) -> Cat {
+        Cat(
+            id: .mock(0xD1),
+            name: kind == .birds ? "Robin" : "Mr. Fluffington the Third",
+            breed: kind == .birds ? "European Robin" : "Maine Coon",
+            stats: CatStats(cuteness: 8, shyness: 6, huntingSkill: 5, grumpiness: 8),
+            sightings: [
+                Sighting(
+                    id: .mock(0xD2),
+                    date: Date(timeIntervalSince1970: 1_700_000_000),
+                    photoFileName: "detail-cover.jpg",
+                    placeName: "Regent's Park",
+                    notes: "Napping on the garden wall"
+                ),
+                Sighting(
+                    id: .mock(0xD3),
+                    date: Date(timeIntervalSince1970: 1_699_000_000),
+                    photoFileName: "detail-second.jpg",
+                    placeName: "Baker Street"
+                ),
+            ]
+        )
+    }
+
+    /// Photos keyed by the sighting file names used in ``detailCat(kind:)``.
+    private static let screenImages: [String: Data] = [
+        "detail-cover.jpg": jpeg(width: 1600, height: 900, hue: 0.08),
+        "detail-second.jpg": jpeg(width: 1200, height: 1200, hue: 0.55),
+    ]
+
+    /// JPEG-encoded reference photo, for stores that hand back raw `Data`.
+    private static func jpeg(width: Int, height: Int, hue: Double) -> Data {
+        referenceImage(width: width, height: height, hue: hue).jpegData(compressionQuality: 0.9) ?? Data()
     }
 
     /// A solid-hued image with a border and diagonals so cropping is obvious in the snapshot.
