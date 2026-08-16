@@ -54,6 +54,9 @@ struct CatDetailView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(Theme.background)
+        .listRowBackground(Theme.surface)
         .navigationTitle(store.cat.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)

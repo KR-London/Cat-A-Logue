@@ -136,13 +136,15 @@ extension Cat {
 }
 #endif
 
-/// Shown when the catalogue is empty, nudging the user to photograph their first cat.
+/// Shown when the catalogue is empty, nudging the user to photograph their first animal.
 struct EmptyCatalogueView: View {
+    var catalogueKind: CatalogueKind = .cats
+
     var body: some View {
         ContentUnavailableView {
-            Label("No cats yet", systemImage: "pawprint.circle")
+            Label("No \(catalogueKind.pluralName) yet", systemImage: "pawprint.circle")
         } description: {
-            Text("Tap + to photograph your first neighbourhood cat.")
+            Text("Tap + to photograph your first neighbourhood \(catalogueKind.singularName).")
         }
     }
 }

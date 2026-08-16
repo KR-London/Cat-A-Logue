@@ -149,7 +149,9 @@ enum SnapshotScreens {
     /// returns control to the run loop so SwiftUI's `.task` and the store's effects (e.g. the capture
     /// screen's photo analysis) can actually make progress before we capture pixels.
     private static func render(_ view: some View, size: CGSize = defaultSize) async -> UIImage {
-        let controller = UIHostingController(rootView: view)
+        // Apply the app-wide tint here so screens hosted in isolation (detail, capture) match how
+        // they look in the running app, where they inherit `AppView`'s tint.
+        let controller = UIHostingController(rootView: view.tint(Theme.accent))
         controller.view.frame = CGRect(origin: .zero, size: size)
         controller.overrideUserInterfaceStyle = .light
 

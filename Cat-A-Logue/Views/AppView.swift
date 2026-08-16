@@ -31,7 +31,7 @@ struct AppView: View {
         NavigationStack(path: $store.scope(state: \.path, action: \.path)) {
             Group {
                 if store.cats.isEmpty && !store.isLoading {
-                    EmptyCatalogueView()
+                    EmptyCatalogueView(catalogueKind: store.selectedCatalogueKind)
                 } else {
                     CatalogueGridView(
                         cats: store.cats,
@@ -40,6 +40,7 @@ struct AppView: View {
                     )
                 }
             }
+            .background(Theme.background)
             .navigationTitle(store.selectedCatalogueKind.title)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -49,7 +50,7 @@ struct AppView: View {
                     Button {
                         addCatTapped()
                     } label: {
-                        Label("Add cat", systemImage: "camera.fill")
+                        Label("Add \(store.selectedCatalogueKind.singularName)", systemImage: "camera.fill")
                     }
                 }
                 ToolbarItem(placement: .secondaryAction) {
@@ -88,7 +89,7 @@ struct AppView: View {
                 onEntitlementChanged: { store.send(.entitlementUpdated($0)) }
             )
         }
-        .confirmationDialog("Add a cat", isPresented: $showSourceDialog, titleVisibility: .visible) {
+        .confirmationDialog("Add a \(store.selectedCatalogueKind.singularName)", isPresented: $showSourceDialog, titleVisibility: .visible) {
             #if os(iOS)
             if UIImagePickerController.isCameraAvailable {
                 Button("Take Photo") { showCamera = true }
@@ -118,6 +119,7 @@ struct AppView: View {
             .ignoresSafeArea()
         }
         #endif
+        .tint(Theme.accent)
     }
 
     private var selectedCatalogueKind: CatalogueKind {

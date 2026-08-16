@@ -34,11 +34,11 @@ struct CatCardView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(maxWidth: .infinity, alignment: .top)
-        .background(.regularMaterial)
+        .background(Theme.surface)
         .clipShape(RoundedRectangle(cornerRadius: Layout.cornerRadius, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: Layout.cornerRadius, style: .continuous)
-                .strokeBorder(.separator, lineWidth: 0.5)
+                .strokeBorder(Theme.separator, lineWidth: 0.5)
         }
         .shadow(color: .black.opacity(0.10), radius: 4, y: 2)
     }

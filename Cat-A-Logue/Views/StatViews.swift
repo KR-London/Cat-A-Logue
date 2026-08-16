@@ -35,7 +35,7 @@ private struct StatBar: View {
         HStack(spacing: 6) {
             Image(systemName: attribute.symbolName(for: catalogueKind))
                 .font(compact ? .caption2 : .footnote)
-                .foregroundStyle(.tint)
+                .foregroundStyle(Theme.accent)
                 .frame(width: compact ? 14 : 18)
 
             if !compact {
@@ -46,8 +46,8 @@ private struct StatBar: View {
 
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(.quaternary)
-                    Capsule().fill(.tint).frame(width: proxy.size.width * fraction)
+                    Capsule().fill(Theme.statTrack)
+                    Capsule().fill(Theme.statFill).frame(width: proxy.size.width * fraction)
                 }
             }
             .frame(height: compact ? 6 : 10)

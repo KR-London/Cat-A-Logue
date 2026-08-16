@@ -32,6 +32,17 @@ enum CatalogueKind: String, CaseIterable, Codable, Equatable, Identifiable, Send
             return "dog"
         }
     }
+
+    var pluralName: String {
+        switch self {
+        case .cats:
+            return "cats"
+        case .birds:
+            return "birds"
+        case .dogs:
+            return "dogs"
+        }
+    }
 }
 
 struct AnimalClassification: Equatable, Sendable {

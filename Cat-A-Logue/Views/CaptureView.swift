@@ -22,6 +22,9 @@ struct CaptureView: View {
                     }
                 }
             }
+            .scrollContentBackground(.hidden)
+            .background(Theme.background)
+            .listRowBackground(Theme.surface)
             .navigationTitle("New Sighting")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
