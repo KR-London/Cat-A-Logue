@@ -11,8 +11,9 @@ struct AppFeature {
         case detail(CatDetailFeature)
     }
 
-    /// Free users may create this many entries before the paywall gates further captures.
-    static let freeEntryLimit = 10
+    /// Free users may record this many sightings before the paywall gates further captures. Beyond
+    /// it, unlocking "Cat-A-Logue Plus" (a one-time £0.99 purchase) removes the cap. See ``Plus``.
+    static let freeEntryLimit = 12
 
     @ObservableState
     struct State: Equatable {

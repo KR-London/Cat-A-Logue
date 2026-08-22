@@ -1,0 +1,35 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [ ]
+  },
+  "identifier" : "CATALOGUE",
+  "nonRenewingSubscriptions" : [ ],
+  "products" : [
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "CATPLUS01",
+      "localizations" : [
+        {
+          "description" : "Unlock unlimited sightings across every catalogue.",
+          "displayName" : "Cat-A-Logue Plus",
+          "locale" : "en_GB"
+        }
+      ],
+      "productID" : "cat_a_logue_plus",
+      "referenceName" : "Cat-A-Logue Plus",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "",
+    "_developerTeamID" : "",
+    "_lastSynchronizedDate" : 0
+  },
+  "subscriptionGroups" : [ ],
+  "version" : {
+    "major" : 3,
+    "minor" : 0
+  }
+}
