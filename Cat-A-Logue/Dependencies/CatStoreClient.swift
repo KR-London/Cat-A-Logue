@@ -12,6 +12,10 @@ struct CatStoreClient: Sendable {
     /// Persists image data and returns the generated file name used to reference it later.
     var saveImage: @Sendable (_ data: Data) throws -> String
     var loadImage: @Sendable (_ fileName: String) throws -> Data
+    /// Reads the lifetime count of free-tier entries recorded so far (0 if never recorded).
+    var loadEntryCount: @Sendable () throws -> Int
+    /// Persists the lifetime count of free-tier entries, so the paywall's free limit survives relaunches.
+    var saveEntryCount: @Sendable (_ count: Int) throws -> Void
 }
 
 extension CatStoreClient: DependencyKey {
@@ -43,6 +47,10 @@ extension CatStoreClient: DependencyKey {
             return try baseDirectory().appendingPathComponent(fileName)
         }
 
+        @Sendable func entryCountURL() throws -> URL {
+            try baseDirectory().appendingPathComponent("entry-count.txt")
+        }
+
         return CatStoreClient(
             load: { kind in
                 let url = try catalogueURL(for: kind)
@@ -60,6 +68,16 @@ extension CatStoreClient: DependencyKey {
             },
             loadImage: { fileName in
                 try Data(contentsOf: photosDirectory().appendingPathComponent(fileName))
+            },
+            loadEntryCount: {
+                let url = try entryCountURL()
+                guard FileManager.default.fileExists(atPath: url.path) else { return 0 }
+                let text = try String(contentsOf: url, encoding: .utf8)
+                return Int(text.trimmingCharacters(in: .whitespacesAndNewlines)) ?? 0
+            },
+            saveEntryCount: { count in
+                guard let data = String(count).data(using: .utf8) else { return }
+                try data.write(to: entryCountURL(), options: .atomic)
             }
         )
     }()
@@ -75,8 +93,9 @@ extension CatStoreClient {
     static func inMemory() -> CatStoreClient {
         let storage = LockIsolated<(
             catalogues: [CatalogueKind: [Cat]],
-            images: [String: Data]
-        )>(([:], [:]))
+            images: [String: Data],
+            entryCount: Int
+        )>(([:], [:], 0))
         return CatStoreClient(
             load: { kind in storage.value.catalogues[kind] ?? [] },
             save: { cats, kind in storage.withValue { $0.catalogues[kind] = cats } },
@@ -90,7 +109,9 @@ extension CatStoreClient {
                     throw CocoaError(.fileNoSuchFile)
                 }
                 return data
-            }
+            },
+            loadEntryCount: { storage.value.entryCount },
+            saveEntryCount: { count in storage.withValue { $0.entryCount = count } }
         )
     }
 }

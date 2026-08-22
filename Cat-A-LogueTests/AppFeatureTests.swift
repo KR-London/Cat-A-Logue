@@ -15,6 +15,7 @@ struct AppFeatureTests {
             AppFeature()
         } withDependencies: {
             $0.catStore.load = { _ in [stored] }
+            $0.catStore.loadEntryCount = { 0 }
             $0.purchases = .previewValue
         }
 
@@ -23,10 +24,26 @@ struct AppFeatureTests {
             $0.isLoading = false
             $0.cats = [stored]
         }
+        await store.receive(\.freeEntriesUsedLoaded)
+    }
+
+    @Test func hydratesFreeEntriesUsedOnTask() async {
+        let store = TestStore(initialState: AppFeature.State()) {
+            AppFeature()
+        } withDependencies: {
+            $0.catStore.load = { _ in [] }
+            $0.catStore.loadEntryCount = { 4 }
+            $0.purchases = .previewValue
+        }
+
+        await store.send(.task(.cats)) { $0.isLoading = true }
+        await store.receive(\.catsLoaded) { $0.isLoading = false }
+        await store.receive(\.freeEntriesUsedLoaded) { $0.freeEntriesUsed = 4 }
     }
 
     @Test func capturingAPhotoForANewCatInsertsAndPersistsIt() async {
         let savedCats = LockIsolated<[Cat]>([])
+        let savedEntryCount = LockIsolated<Int?>(nil)
 
         let store = TestStore(initialState: AppFeature.State()) {
             AppFeature()
@@ -35,6 +52,7 @@ struct AppFeatureTests {
         store.dependencies.date = .constant(fixedDate)
         store.dependencies.catStore.saveImage = { _ in "photo.jpg" }
         store.dependencies.catStore.save = { cats, _ in savedCats.setValue(cats) }
+        store.dependencies.catStore.saveEntryCount = { count in savedEntryCount.setValue(count) }
 
         await store.send(.imageCaptured(Data([1]), matchThreshold: 0.70)) {
             $0.capture = CaptureFeature.State(imageData: Data([1]), cats: [], catalogueKind: .cats, matchThreshold: 0.70)
@@ -74,6 +92,7 @@ struct AppFeatureTests {
         }
 
         #expect(savedCats.value == [expected])
+        #expect(savedEntryCount.value == 1)
     }
 
     @Test func capturingAPhotoForAnExistingCatAppendsASighting() async {
@@ -86,6 +105,7 @@ struct AppFeatureTests {
         store.dependencies.date = .constant(fixedDate)
         store.dependencies.catStore.saveImage = { _ in "photo.jpg" }
         store.dependencies.catStore.save = { _, _ in }
+        store.dependencies.catStore.saveEntryCount = { _ in }
 
         await store.send(.imageCaptured(Data([1]), matchThreshold: 0.70)) {
             $0.capture = CaptureFeature.State(imageData: Data([1]), cats: [existing], catalogueKind: .cats, matchThreshold: 0.70)

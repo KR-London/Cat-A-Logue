@@ -113,6 +113,7 @@ enum SnapshotScreens {
         return await withDependencies {
             $0.catStore.loadImage = { name in images[name] ?? fallbackPhoto }
             $0.catStore.load = { _ in cats }
+            $0.catStore.loadEntryCount = { 0 }
             $0.purchases = .previewValue
         } operation: {
             let store = Store(initialState: state) { AppFeature() }

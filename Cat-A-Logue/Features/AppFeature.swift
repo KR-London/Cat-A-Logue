@@ -25,8 +25,9 @@ struct AppFeature {
         var presentingPaywall = false
         /// A capture held back while the paywall is shown, replayed after a successful purchase.
         var pendingCapture: PendingCapture?
-        /// Lifetime count of entries a free user has created, gating the paywall. Persisted so the
-        /// limit survives relaunches.
+        /// Lifetime count of entries a free user has created, gating the paywall. Hydrated from
+        /// ``CatStoreClient`` at launch and written through on every new entry, so the limit
+        /// survives relaunches.
         var freeEntriesUsed = 0
         var path = StackState<Path.State>()
         @Presents var capture: CaptureFeature.State?
@@ -41,6 +42,8 @@ struct AppFeature {
         case task(CatalogueKind)
         case catalogueSelected(CatalogueKind)
         case catsLoaded(CatalogueKind, [Cat])
+        /// The free-entry usage count hydrated from disk at launch.
+        case freeEntriesUsedLoaded(Int)
         /// Sent by the view once a photo has been captured or picked.
         case imageCaptured(Data, matchThreshold: Double)
         /// Sent when the user confirms deletion of a catalogue entry.
@@ -61,10 +64,17 @@ struct AppFeature {
             switch action {
             case let .task(kind):
                 @Dependency(\.purchases) var purchases
+                @Dependency(\.catStore) var catStore
                 // Observe entitlement changes for the app's lifetime. RevenueCat's stream emits the
                 // current value immediately, so this also does the initial hydration.
                 return .merge(
-                    loadCatalogue(kind, state: &state),
+                    .concatenate(
+                        loadCatalogue(kind, state: &state),
+                        .run { send in
+                            let count = (try? catStore.loadEntryCount()) ?? 0
+                            await send(.freeEntriesUsedLoaded(count))
+                        }
+                    ),
                     .run { send in
                         for await isPremium in purchases.premiumUpdates() {
                             await send(.entitlementUpdated(isPremium))
@@ -78,6 +88,10 @@ struct AppFeature {
                 state.path.removeAll()
                 state.capture = nil
                 return loadCatalogue(kind, state: &state)
+
+            case let .freeEntriesUsedLoaded(count):
+                state.freeEntriesUsed = count
+                return .none
 
             case let .catsLoaded(kind, cats):
                 guard kind == state.selectedCatalogueKind else { return .none }
@@ -115,6 +129,7 @@ struct AppFeature {
                 state.capture = nil
                 // Count every saved entry so the free limit is enforced across relaunches.
                 state.freeEntriesUsed += 1
+                let freeEntriesUsed = state.freeEntriesUsed
                 let isCurrentCatalogue = request.catalogueKind == state.selectedCatalogueKind
                 state.selectedCatalogueKind = request.catalogueKind
                 state.path.removeAll()
@@ -126,6 +141,7 @@ struct AppFeature {
                     let updated = try applySighting(
                         request, to: sourceCats, catStore: catStore, uuid: uuid, now: now
                     )
+                    try catStore.saveEntryCount(freeEntriesUsed)
                     await send(.catsLoaded(request.catalogueKind, Array(updated)))
                 }
 

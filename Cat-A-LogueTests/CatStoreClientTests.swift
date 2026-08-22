@@ -35,4 +35,13 @@ struct CatStoreClientTests {
             _ = try store.loadImage("does-not-exist.jpg")
         }
     }
+
+    @Test func inMemoryStoreRoundTripsTheEntryCount() throws {
+        let store = CatStoreClient.inMemory()
+
+        #expect(try store.loadEntryCount() == 0)
+
+        try store.saveEntryCount(4)
+        #expect(try store.loadEntryCount() == 4)
+    }
 }
