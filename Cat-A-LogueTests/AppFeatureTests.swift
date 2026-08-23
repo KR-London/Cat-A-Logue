@@ -11,53 +11,22 @@ struct AppFeatureTests {
     @Test func loadsCatsOnTask() async {
         let stored = Cat(id: .mock(5), name: "Simba")
 
-        let store = TestStore(initialState: AppFeature.State()) {
-            AppFeature()
-        } withDependencies: {
-            $0.catStore.load = { _ in [stored] }
-            $0.catStore.loadEntryCount = { 0 }
-            $0.purchases = .previewValue
-        }
+        let state = await AppFeatureTestSupport.loadCatsOnTask(stored: [stored])
 
-        await store.send(.task(.cats)) { $0.isLoading = true }
-        await store.receive(\.catsLoaded) {
-            $0.isLoading = false
-            $0.cats = [stored]
-        }
-        await store.receive(\.freeEntriesUsedLoaded)
+        #expect(state.isLoading == false)
+        #expect(state.cats == [stored])
+        #expect(state.freeEntriesUsed == 0)
     }
 
     @Test func hydratesFreeEntriesUsedOnTask() async {
-        let store = TestStore(initialState: AppFeature.State()) {
-            AppFeature()
-        } withDependencies: {
-            $0.catStore.load = { _ in [] }
-            $0.catStore.loadEntryCount = { 4 }
-            $0.purchases = .previewValue
-        }
+        let state = await AppFeatureTestSupport.loadCatsOnTask(stored: [], entryCount: 4)
 
-        await store.send(.task(.cats)) { $0.isLoading = true }
-        await store.receive(\.catsLoaded) { $0.isLoading = false }
-        await store.receive(\.freeEntriesUsedLoaded) { $0.freeEntriesUsed = 4 }
+        #expect(state.isLoading == false)
+        #expect(state.cats.isEmpty)
+        #expect(state.freeEntriesUsed == 4)
     }
 
     @Test func capturingAPhotoForANewCatInsertsAndPersistsIt() async {
-        let savedCats = LockIsolated<[Cat]>([])
-        let savedEntryCount = LockIsolated<Int?>(nil)
-
-        let store = TestStore(initialState: AppFeature.State()) {
-            AppFeature()
-        }
-        store.dependencies.uuid = .incrementing
-        store.dependencies.date = .constant(fixedDate)
-        store.dependencies.catStore.saveImage = { _ in "photo.jpg" }
-        store.dependencies.catStore.save = { cats, _ in savedCats.setValue(cats) }
-        store.dependencies.catStore.saveEntryCount = { count in savedEntryCount.setValue(count) }
-
-        await store.send(.imageCaptured(Data([1]), matchThreshold: 0.70)) {
-            $0.capture = CaptureFeature.State(imageData: Data([1]), cats: [], catalogueKind: .cats, matchThreshold: 0.70)
-        }
-
         let request = CaptureFeature.AddSightingRequest(
             imageData: Data([1]),
             coordinate: nil,
@@ -83,34 +52,20 @@ struct AppFeatureTests {
             ]
         )
 
-        await store.send(.capture(.presented(.delegate(.addSighting(request))))) {
-            $0.capture = nil
-            $0.freeEntriesUsed = 1
-        }
-        await store.receive(\.catsLoaded) {
-            $0.cats = [expected]
-        }
+        let result = await AppFeatureTestSupport.addNewCatSighting(
+            request: request,
+            fixedDate: fixedDate
+        )
 
-        #expect(savedCats.value == [expected])
-        #expect(savedEntryCount.value == 1)
+        #expect(result.state.capture == nil)
+        #expect(result.state.freeEntriesUsed == 1)
+        #expect(result.state.cats == [expected])
+        #expect(result.savedCats == [expected])
+        #expect(result.savedEntryCount == 1)
     }
 
     @Test func capturingAPhotoForAnExistingCatAppendsASighting() async {
         let existing = Cat(id: .mock(9), name: "Cleo")
-
-        let store = TestStore(initialState: AppFeature.State(cats: [existing])) {
-            AppFeature()
-        }
-        store.dependencies.uuid = .incrementing
-        store.dependencies.date = .constant(fixedDate)
-        store.dependencies.catStore.saveImage = { _ in "photo.jpg" }
-        store.dependencies.catStore.save = { _, _ in }
-        store.dependencies.catStore.saveEntryCount = { _ in }
-
-        await store.send(.imageCaptured(Data([1]), matchThreshold: 0.70)) {
-            $0.capture = CaptureFeature.State(imageData: Data([1]), cats: [existing], catalogueKind: .cats, matchThreshold: 0.70)
-        }
-
         let request = CaptureFeature.AddSightingRequest(
             imageData: Data([1]),
             coordinate: nil,
@@ -126,60 +81,40 @@ struct AppFeatureTests {
             Sighting(id: .mock(0), date: fixedDate, photoFileName: "photo.jpg")
         )
 
-        await store.send(.capture(.presented(.delegate(.addSighting(request))))) {
-            $0.capture = nil
-            $0.freeEntriesUsed = 1
-        }
-        await store.receive(\.catsLoaded) {
-            $0.cats = [expected]
-        }
+        let state = await AppFeatureTestSupport.addExistingCatSighting(
+            existing: existing,
+            request: request,
+            fixedDate: fixedDate
+        )
+
+        #expect(state.capture == nil)
+        #expect(state.freeEntriesUsed == 1)
+        #expect(state.cats == [expected])
     }
 
-    @Test func freeUserAtTheEntryLimitSeesPaywallInsteadOfCapture() async {
-        var initial = AppFeature.State()
-        initial.freeEntriesUsed = AppFeature.freeEntryLimit
+    @Test func freeUserAtTheEntryLimitSeesPaywallInsteadOfCapture() {
+        let state = AppFeatureTestSupport.imageCaptureAtEntryLimit(isPremium: false)
 
-        let store = TestStore(initialState: initial) {
-            AppFeature()
-        }
-
-        await store.send(.imageCaptured(Data([1]), matchThreshold: 0.70)) {
-            $0.pendingCapture = AppFeature.State.PendingCapture(imageData: Data([1]), matchThreshold: 0.70)
-            $0.presentingPaywall = true
-        }
+        #expect(state.pendingCapture == AppFeature.State.PendingCapture(imageData: Data([1]), matchThreshold: 0.70))
+        #expect(state.presentingPaywall)
+        #expect(state.capture == nil)
     }
 
-    @Test func premiumUserAtTheEntryLimitCanStillCapture() async {
-        var initial = AppFeature.State()
-        initial.freeEntriesUsed = AppFeature.freeEntryLimit
+    @Test func premiumUserAtTheEntryLimitCanStillCapture() {
+        let state = AppFeatureTestSupport.imageCaptureAtEntryLimit(isPremium: true)
 
-        let store = TestStore(initialState: initial) {
-            AppFeature()
-        }
-
-        await store.send(.entitlementUpdated(true)) { $0.isPremium = true }
-        await store.send(.imageCaptured(Data([1]), matchThreshold: 0.70)) {
-            $0.capture = CaptureFeature.State(imageData: Data([1]), cats: [], catalogueKind: .cats, matchThreshold: 0.70)
-        }
+        #expect(state.isPremium)
+        #expect(state.pendingCapture == nil)
+        #expect(state.presentingPaywall == false)
+        #expect(state.capture == CaptureFeature.State(imageData: Data([1]), cats: [], catalogueKind: .cats, matchThreshold: 0.70))
     }
 
-    @Test func purchasingUnlocksAndReplaysTheHeldCapture() async {
-        var initial = AppFeature.State()
-        initial.freeEntriesUsed = AppFeature.freeEntryLimit
+    @Test func purchasingUnlocksAndReplaysTheHeldCapture() {
+        let state = AppFeatureTestSupport.purchasingUnlocksHeldCapture()
 
-        let store = TestStore(initialState: initial) {
-            AppFeature()
-        }
-
-        await store.send(.imageCaptured(Data([7]), matchThreshold: 0.70)) {
-            $0.pendingCapture = AppFeature.State.PendingCapture(imageData: Data([7]), matchThreshold: 0.70)
-            $0.presentingPaywall = true
-        }
-        await store.send(.entitlementUpdated(true)) {
-            $0.isPremium = true
-            $0.presentingPaywall = false
-            $0.pendingCapture = nil
-            $0.capture = CaptureFeature.State(imageData: Data([7]), cats: [], catalogueKind: .cats, matchThreshold: 0.70)
-        }
+        #expect(state.isPremium)
+        #expect(state.presentingPaywall == false)
+        #expect(state.pendingCapture == nil)
+        #expect(state.capture == CaptureFeature.State(imageData: Data([7]), cats: [], catalogueKind: .cats, matchThreshold: 0.70))
     }
 }
