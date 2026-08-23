@@ -148,7 +148,7 @@ struct EmptyCatalogueView: View {
                 catalogueKind.emptyStateIcon
             }
         } description: {
-            Text("Tap + to photograph your first neighbourhood \(catalogueKind.singularName).")
+            Text("Tap 📷 to photograph your first neighbourhood \(catalogueKind.singularName).")
         }
     }
 }
