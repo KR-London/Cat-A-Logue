@@ -7,18 +7,18 @@
   "nonRenewingSubscriptions" : [ ],
   "products" : [
     {
-      "displayPrice" : "0.99",
+      "displayPrice" : "99.99",
       "familyShareable" : false,
       "internalID" : "CATPLUS01",
       "localizations" : [
         {
           "description" : "Unlock unlimited sightings across every catalogue.",
-          "displayName" : "Cat-A-Logue Plus",
+          "displayName" : "Lifetime",
           "locale" : "en_GB"
         }
       ],
-      "productID" : "cat_a_logue_plus",
-      "referenceName" : "Cat-A-Logue Plus",
+      "productID" : "lifetime",
+      "referenceName" : "Lifetime",
       "type" : "NonConsumable"
     }
   ],

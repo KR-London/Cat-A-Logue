@@ -7,14 +7,15 @@ import RevenueCat
 
 /// Identifiers for the app's RevenueCat monetization, kept in one place.
 ///
-/// These must match the RevenueCat dashboard configuration: an ``offering`` containing a package
-/// whose product is ``product`` (a one-time £0.99 non-consumable), attached to the ``entitlement``.
-/// The bundled `StoreKit/Cat-A-Logue.storekit` file mirrors ``product`` for local testing.
+/// These must match the RevenueCat dashboard configuration exactly: an ``offering`` containing a
+/// package whose product is ``product`` (the "Lifetime" non-consumable unlock), attached to the
+/// ``entitlement``. The bundled `StoreKit/Cat-A-Logue.storekit` file mirrors ``product`` for local
+/// testing.
 enum Plus {
-    /// The RevenueCat entitlement that unlocks "Cat-A-Logue Plus".
-    static let entitlement = "plus"
-    /// The App Store product that grants the entitlement — a one-time £0.99 non-consumable unlock.
-    static let product = "cat_a_logue_plus"
+    /// The RevenueCat entitlement that unlocks premium ("Cat-a-Logue Pro" in the dashboard).
+    static let entitlement = "Cat-a-Logue Pro"
+    /// The App Store product that grants the entitlement — the "Lifetime" non-consumable unlock.
+    static let product = "lifetime"
     /// The RevenueCat offering that surfaces the unlock on the paywall.
     static let offering = "default"
 }
