@@ -1,42 +1,53 @@
 import SwiftUI
 
-/// Semantic colour roles for the app, mapped onto the ``AutumnPalette``.
+/// The app's semantic colour roles.
 ///
-/// Views should reference these roles (e.g. `Theme.accent`, `Theme.background`) rather than raw
-/// palette swatches, so the app can be re-themed by editing this one file. Every role adapts between
-/// light and dark appearance via ``SwiftUI/Color/init(light:dark:)``.
+/// Views reference these roles (e.g. `Theme.accent`, `Theme.background`) and never touch a raw
+/// swatch, so the entire app can be re-skinned by pointing ``active`` at a different ``Palette``.
+///
+/// Swapping schemes is deliberately cheap — the app is built to change its look often:
+/// ```swift
+/// Theme.active = .sage    // ← the current scheme
+/// Theme.active = .autumn  // ← the previous look, one line away
+/// ```
+/// Every role below simply forwards to the active palette, and each palette already handles
+/// light/dark adaptation, so nothing else in the codebase has to know which scheme is live.
 enum Theme {
+    /// The scheme currently driving every colour in the app. Assign a different ``Palette`` to
+    /// re-skin the whole UI in one line.
+    static var active: Palette = .sage
+
     // MARK: Accents
 
     /// Primary brand/accent colour — use for the app tint, selected states, and key actions.
-    static let accent = Color(light: AutumnPalette.pumpkin, dark: AutumnPalette.amber)
+    static var accent: Color { active.accent }
     /// Secondary accent for supporting highlights.
-    static let secondaryAccent = Color(light: AutumnPalette.rust, dark: AutumnPalette.goldenrod)
+    static var secondaryAccent: Color { active.secondaryAccent }
 
     // MARK: Backgrounds & surfaces
 
     /// The main screen background.
-    static let background = Color(light: AutumnPalette.cream, dark: AutumnPalette.espresso)
+    static var background: Color { active.background }
     /// Grouped/secondary background sitting behind cards and sections.
-    static let secondaryBackground = Color(light: AutumnPalette.sand, dark: AutumnPalette.chestnut)
+    static var secondaryBackground: Color { active.secondaryBackground }
     /// A raised surface fill — cards, sheets, list rows.
-    static let surface = Color(light: .white, dark: AutumnPalette.cocoa)
+    static var surface: Color { active.surface }
 
     // MARK: Text
 
     /// Primary text colour.
-    static let primaryText = Color(light: AutumnPalette.espresso, dark: AutumnPalette.cream)
+    static var primaryText: Color { active.primaryText }
     /// Secondary / subdued text.
-    static let secondaryText = Color(light: AutumnPalette.chestnut, dark: AutumnPalette.taupe)
+    static var secondaryText: Color { active.secondaryText }
 
     // MARK: Lines & indicators
 
     /// Hairline separators and borders.
-    static let separator = Color(light: AutumnPalette.taupe.opacity(0.5), dark: AutumnPalette.taupe.opacity(0.3))
+    static var separator: Color { active.separator }
     /// The filled portion of a stat bar / progress indicator.
-    static let statFill = accent
+    static var statFill: Color { active.statFill }
     /// The unfilled track behind a stat bar.
-    static let statTrack = Color(light: AutumnPalette.sand, dark: AutumnPalette.chestnut)
+    static var statTrack: Color { active.statTrack }
 }
 
 #if DEBUG
@@ -62,21 +73,39 @@ private struct ThemeSwatch: View {
     }
 }
 
-#Preview("Autumn Theme") {
-    ScrollView {
-        VStack(alignment: .leading, spacing: 10) {
-            ThemeSwatch(name: "accent", color: Theme.accent)
-            ThemeSwatch(name: "secondaryAccent", color: Theme.secondaryAccent)
-            ThemeSwatch(name: "background", color: Theme.background)
-            ThemeSwatch(name: "secondaryBackground", color: Theme.secondaryBackground)
-            ThemeSwatch(name: "surface", color: Theme.surface)
-            ThemeSwatch(name: "primaryText", color: Theme.primaryText)
-            ThemeSwatch(name: "secondaryText", color: Theme.secondaryText)
-            ThemeSwatch(name: "separator", color: Theme.separator)
-            ThemeSwatch(name: "statTrack", color: Theme.statTrack)
+/// Renders every semantic role for a given scheme, so palettes can be compared side by side.
+private struct ThemePreview: View {
+    let title: String
+    let palette: Palette
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(palette.primaryText)
+                ThemeSwatch(name: "accent", color: palette.accent)
+                ThemeSwatch(name: "secondaryAccent", color: palette.secondaryAccent)
+                ThemeSwatch(name: "background", color: palette.background)
+                ThemeSwatch(name: "secondaryBackground", color: palette.secondaryBackground)
+                ThemeSwatch(name: "surface", color: palette.surface)
+                ThemeSwatch(name: "primaryText", color: palette.primaryText)
+                ThemeSwatch(name: "secondaryText", color: palette.secondaryText)
+                ThemeSwatch(name: "separator", color: palette.separator)
+                ThemeSwatch(name: "statFill", color: palette.statFill)
+                ThemeSwatch(name: "statTrack", color: palette.statTrack)
+            }
+            .padding()
         }
-        .padding()
+        .background(palette.background)
     }
-    .background(Theme.background)
+}
+
+#Preview("Sage Theme") {
+    ThemePreview(title: "Sage", palette: .sage)
+}
+
+#Preview("Autumn Theme") {
+    ThemePreview(title: "Autumn", palette: .autumn)
 }
 #endif

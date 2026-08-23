@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// Colour construction helpers used to build the app's design-system palette.
+/// Colour construction helpers used to build the app's design-system palettes.
 extension Color {
     /// Creates a colour from a hex string such as `"#RRGGBB"` or `"#RRGGBBAA"` (the leading `#` is
     /// optional). Falls back to opaque black if the string can't be parsed.
@@ -36,7 +36,7 @@ extension Color {
 
     #if canImport(UIKit)
     /// A colour that resolves to `light` in light appearance and `dark` in dark appearance, so every
-    /// semantic token in ``Theme`` adapts automatically.
+    /// semantic token in a ``Palette`` adapts automatically.
     init(light: Color, dark: Color) {
         self.init(uiColor: UIColor { traits in
             traits.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light)
