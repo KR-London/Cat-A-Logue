@@ -43,6 +43,7 @@ enum CatalogueKind: String, CaseIterable, Codable, Equatable, Identifiable, Send
             return "dogs"
         }
     }
+
 }
 
 struct AnimalClassification: Equatable, Sendable {

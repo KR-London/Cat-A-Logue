@@ -142,9 +142,29 @@ struct EmptyCatalogueView: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label("No \(catalogueKind.pluralName) yet", systemImage: "pawprint.circle")
+            Label {
+                Text("No \(catalogueKind.pluralName) yet")
+            } icon: {
+                catalogueKind.emptyStateIcon
+            }
         } description: {
             Text("Tap + to photograph your first neighbourhood \(catalogueKind.singularName).")
+        }
+    }
+}
+
+private extension CatalogueKind {
+    /// Icon shown on the empty-catalogue screen, matched to each kind of animal.
+    /// `pawprint` is a built-in SF Symbol; `nest` and `bone` are custom symbol
+    /// assets in Assets.xcassets (placeholder artwork for now).
+    var emptyStateIcon: Image {
+        switch self {
+        case .cats:
+            return Image(systemName: "pawprint")
+        case .birds:
+            return Image("nest")
+        case .dogs:
+            return Image("bone")
         }
     }
 }
