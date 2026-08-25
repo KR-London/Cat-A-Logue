@@ -50,7 +50,7 @@ struct CatMatcher: Sendable {
     init(
         minimumCatSimilarity: Double = 0.70,
         proximityThreshold: CLLocationDistance = 200,
-        sceneWeight: Double = 0.15
+        sceneWeight: Double = 0.10
     ) {
         self.minimumCatSimilarity = minimumCatSimilarity
         self.proximityThreshold = proximityThreshold

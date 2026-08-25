@@ -10,6 +10,11 @@ struct CatCardView: View {
     let cat: Cat
     let catalogueKind: CatalogueKind
 
+    /// A randomly chosen sighting photo used for the cover. Picked once when the card appears so it
+    /// stays stable across SwiftUI's re-renders instead of flickering; falls back to the most recent
+    /// sighting when there is nothing to pick from.
+    @State private var displayedPhotoFileName: String?
+
     private enum Layout {
         static let imageHeight: CGFloat = 154
         static let cornerRadius: CGFloat = 8
@@ -24,10 +29,15 @@ struct CatCardView: View {
             Color.clear
                 .frame(maxWidth: .infinity)
                 .frame(height: Layout.imageHeight)
-                .overlay { SightingImage(fileName: cat.coverPhotoFileName) }
+                .overlay { SightingImage(fileName: displayedPhotoFileName ?? cat.coverPhotoFileName) }
                 .clipped()
                 .overlay(alignment: .bottomLeading) { nameBanner }
                 .overlay(alignment: .topTrailing) { sightingCountBadge }
+                .onAppear {
+                    if displayedPhotoFileName == nil {
+                        displayedPhotoFileName = cat.sightings.randomElement()?.photoFileName
+                    }
+                }
 
             StatBarsView(stats: cat.stats, catalogueKind: catalogueKind, compact: true)
                 .padding(Layout.contentPadding)
