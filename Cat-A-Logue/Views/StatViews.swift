@@ -2,13 +2,13 @@ import SwiftUI
 
 /// Read-only display of an animal's four Top-Trumps stats as labelled bars.
 struct StatBarsView: View {
-    let stats: CatStats
+    let stats: AnimalStats
     let catalogueKind: CatalogueKind
     var compact = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: compact ? 4 : 8) {
-            ForEach(CatStats.Attribute.allCases) { attribute in
+            ForEach(AnimalStats.Attribute.allCases) { attribute in
                 StatBar(
                     attribute: attribute,
                     value: stats[attribute],
@@ -22,13 +22,13 @@ struct StatBarsView: View {
 
 /// A single labelled stat bar (icon + title + fill proportional to value).
 private struct StatBar: View {
-    let attribute: CatStats.Attribute
+    let attribute: AnimalStats.Attribute
     let value: Int
     let catalogueKind: CatalogueKind
     var compact: Bool
 
     private var fraction: Double {
-        Double(value) / Double(CatStats.range.upperBound)
+        Double(value) / Double(AnimalStats.range.upperBound)
     }
 
     var body: some View {
@@ -64,12 +64,12 @@ private struct StatBar: View {
 
 /// Editable sliders for an animal's four stats.
 struct StatEditorView: View {
-    @Binding var stats: CatStats
+    @Binding var stats: AnimalStats
     let catalogueKind: CatalogueKind
 
     var body: some View {
         VStack(spacing: 12) {
-            ForEach(CatStats.Attribute.allCases) { attribute in
+            ForEach(AnimalStats.Attribute.allCases) { attribute in
                 VStack(alignment: .leading, spacing: 2) {
                     HStack {
                         Label(
@@ -87,7 +87,7 @@ struct StatEditorView: View {
                             get: { Double(stats[attribute]) },
                             set: { stats[attribute] = Int($0.rounded()) }
                         ),
-                        in: Double(CatStats.range.lowerBound)...Double(CatStats.range.upperBound),
+                        in: Double(AnimalStats.range.lowerBound)...Double(AnimalStats.range.upperBound),
                         step: 1
                     )
                 }

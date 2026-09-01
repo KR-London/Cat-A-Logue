@@ -16,33 +16,33 @@ enum SnapshotScreens {
     /// iPhone-sized portrait canvas, in points.
     static let defaultSize = CGSize(width: 393, height: 852)
 
-    /// The cat detail screen — cover photo, editable profile, the stat editor, and the sightings
+    /// The animal detail screen — cover photo, editable profile, the stat editor, and the sightings
     /// list — inside a navigation stack, rendered to an image.
-    static func catDetail(
-        cat: Cat,
+    static func animalDetail(
+        animal: Animal,
         catalogueKind: CatalogueKind,
         images: [String: Data]
     ) async -> UIImage {
         await withSnapshotDependencies(images: images) {
             let store = Store(
-                initialState: CatDetailFeature.State(cat: cat, catalogueKind: catalogueKind)
+                initialState: AnimalDetailFeature.State(animal: animal, catalogueKind: catalogueKind)
             ) {
-                CatDetailFeature()
+                AnimalDetailFeature()
             }
-            return await render(NavigationStack { CatDetailView(store: store) })
+            return await render(NavigationStack { AnimalDetailView(store: store) })
         }
     }
 
     /// The "New Sighting" capture sheet, after its analysis effect settles, rendered to an image.
     static func capture(
         imageData: Data,
-        cats: IdentifiedArrayOf<Cat>,
+        animals: IdentifiedArrayOf<Animal>,
         catalogueKind: CatalogueKind,
         images: [String: Data]
     ) async -> UIImage {
         await withSnapshotDependencies(images: images) {
             let store = Store(
-                initialState: CaptureFeature.State(imageData: imageData, cats: cats, catalogueKind: catalogueKind)
+                initialState: CaptureFeature.State(imageData: imageData, animals: animals, catalogueKind: catalogueKind)
             ) {
                 CaptureFeature()
             }
@@ -60,10 +60,10 @@ enum SnapshotScreens {
         let daysAgo: Int
         let coverWidth: Int
         let coverHeight: Int
-        let stats: CatStats
+        let stats: AnimalStats
     }
 
-    /// The catalogue grid — several cat cards (cover photo, name/breed, "seen" label, sighting-count
+    /// The catalogue grid — several animal cards (cover photo, name/breed, "seen" label, sighting-count
     /// badge, and stat bars) laid out in the adaptive grid — inside a navigation stack, rendered at
     /// `size` (pass an iPhone or iPad size to see the adaptive column count change).
     static func catalogue(catalogueKind: CatalogueKind = .cats, size: CGSize = defaultSize) async -> UIImage {
@@ -71,20 +71,20 @@ enum SnapshotScreens {
         // sighting date is a FIXED delta before the current date, so the card's relative "Seen N days
         // ago" label renders identically on every run instead of drifting as real time passes.
         let specs: [GridSpec] = [
-            GridSpec(name: "Whiskers", breed: "Tabby", hue: 0.08, daysAgo: 2, coverWidth: 1600, coverHeight: 900, stats: CatStats(cuteness: 9, shyness: 3, huntingSkill: 7, grumpiness: 4)),
-            GridSpec(name: "Mr. Fluffington the Third", breed: "Maine Coon", hue: 0.55, daysAgo: 3, coverWidth: 900, coverHeight: 1600, stats: CatStats(cuteness: 8, shyness: 6, huntingSkill: 5, grumpiness: 8)),
-            GridSpec(name: "Cleo", breed: "", hue: 0.33, daysAgo: 4, coverWidth: 1200, coverHeight: 1200, stats: CatStats(cuteness: 6, shyness: 9, huntingSkill: 8, grumpiness: 2)),
-            GridSpec(name: "Salem", breed: "British Shorthair", hue: 0.78, daysAgo: 5, coverWidth: 2400, coverHeight: 700, stats: CatStats(cuteness: 7, shyness: 4, huntingSkill: 6, grumpiness: 9)),
-            GridSpec(name: "Biscuit", breed: "Ragdoll", hue: 0.95, daysAgo: 6, coverWidth: 700, coverHeight: 1900, stats: CatStats(cuteness: 10, shyness: 5, huntingSkill: 3, grumpiness: 1)),
+            GridSpec(name: "Whiskers", breed: "Tabby", hue: 0.08, daysAgo: 2, coverWidth: 1600, coverHeight: 900, stats: AnimalStats(cuteness: 9, shyness: 3, huntingSkill: 7, grumpiness: 4)),
+            GridSpec(name: "Mr. Fluffington the Third", breed: "Maine Coon", hue: 0.55, daysAgo: 3, coverWidth: 900, coverHeight: 1600, stats: AnimalStats(cuteness: 8, shyness: 6, huntingSkill: 5, grumpiness: 8)),
+            GridSpec(name: "Cleo", breed: "", hue: 0.33, daysAgo: 4, coverWidth: 1200, coverHeight: 1200, stats: AnimalStats(cuteness: 6, shyness: 9, huntingSkill: 8, grumpiness: 2)),
+            GridSpec(name: "Salem", breed: "British Shorthair", hue: 0.78, daysAgo: 5, coverWidth: 2400, coverHeight: 700, stats: AnimalStats(cuteness: 7, shyness: 4, huntingSkill: 6, grumpiness: 9)),
+            GridSpec(name: "Biscuit", breed: "Ragdoll", hue: 0.95, daysAgo: 6, coverWidth: 700, coverHeight: 1900, stats: AnimalStats(cuteness: 10, shyness: 5, huntingSkill: 3, grumpiness: 1)),
         ]
 
         var images: [String: Data] = [:]
-        var cats: [Cat] = []
+        var animals: [Animal] = []
         for (index, spec) in specs.enumerated() {
             let fileName = "grid-\(index).jpg"
             images[fileName] = photo(width: spec.coverWidth, height: spec.coverHeight, hue: spec.hue)
-            cats.append(
-                Cat(
+            animals.append(
+                Animal(
                     id: gridID(index),
                     name: spec.name,
                     breed: spec.breed,
@@ -99,21 +99,21 @@ enum SnapshotScreens {
                 )
             )
         }
-        let catalogueCats = IdentifiedArray(uniqueElements: cats)
+        let catalogueAnimals = IdentifiedArray(uniqueElements: animals)
 
         // Render the real `AppView`, not `CatalogueGridView` in a bare `NavigationStack`: the cards'
         // `NavigationLink(state:)` are only "presentable" inside the store-powered navigation stack
-        // that `AppView` owns. Seeding the state (and stubbing `catStore.load`) means the grid is
+        // that `AppView` owns. Seeding the state (and stubbing `animalStore.load`) means the grid is
         // populated immediately and stays populated after `AppView`'s `.task` reloads it.
         var state = AppFeature.State()
         state.selectedCatalogueKind = catalogueKind
-        state.cats = catalogueCats
+        state.animals = catalogueAnimals
         state.isLoading = false
 
         return await withDependencies {
-            $0.catStore.loadImage = { name in images[name] ?? fallbackPhoto }
-            $0.catStore.load = { _ in cats }
-            $0.catStore.loadEntryCount = { 0 }
+            $0.animalStore.loadImage = { name in images[name] ?? fallbackPhoto }
+            $0.animalStore.load = { _ in animals }
+            $0.animalStore.loadEntryCount = { 0 }
             $0.purchases = .previewValue
         } operation: {
             let store = Store(initialState: state) { AppFeature() }
@@ -129,7 +129,7 @@ enum SnapshotScreens {
     /// the views inside this scope is what makes the overrides stick.
     private static func withSnapshotDependencies<T>(images: [String: Data], _ body: () async -> T) async -> T {
         await withDependencies {
-            $0.catStore.loadImage = { name in images[name] ?? fallbackPhoto }
+            $0.animalStore.loadImage = { name in images[name] ?? fallbackPhoto }
             $0.imageAnalysis = ImageAnalysisClient(
                 featurePrint: { _ in Data([1]) },
                 catFeaturePrint: { _ in Data([1]) },

@@ -6,9 +6,9 @@ import Foundation
 /// The live implementation stores each catalogue as JSON and each photo as a JPEG in a dedicated
 /// directory inside Application Support. Wrapping this in a dependency keeps reducers free of file I/O.
 @DependencyClient
-struct CatStoreClient: Sendable {
-    var load: @Sendable (_ catalogueKind: CatalogueKind) throws -> [Cat]
-    var save: @Sendable (_ cats: [Cat], _ catalogueKind: CatalogueKind) throws -> Void
+struct AnimalStoreClient: Sendable {
+    var load: @Sendable (_ catalogueKind: CatalogueKind) throws -> [Animal]
+    var save: @Sendable (_ animals: [Animal], _ catalogueKind: CatalogueKind) throws -> Void
     /// Persists image data and returns the generated file name used to reference it later.
     var saveImage: @Sendable (_ data: Data) throws -> String
     var loadImage: @Sendable (_ fileName: String) throws -> Data
@@ -18,8 +18,8 @@ struct CatStoreClient: Sendable {
     var saveEntryCount: @Sendable (_ count: Int) throws -> Void
 }
 
-extension CatStoreClient: DependencyKey {
-    static let liveValue: CatStoreClient = {
+extension AnimalStoreClient: DependencyKey {
+    static let liveValue: AnimalStoreClient = {
         @Sendable func baseDirectory() throws -> URL {
             let root = try FileManager.default
                 .url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
@@ -51,14 +51,14 @@ extension CatStoreClient: DependencyKey {
             try baseDirectory().appendingPathComponent("entry-count.txt")
         }
 
-        return CatStoreClient(
+        return AnimalStoreClient(
             load: { kind in
                 let url = try catalogueURL(for: kind)
                 guard FileManager.default.fileExists(atPath: url.path) else { return [] }
-                return try JSONDecoder().decode([Cat].self, from: Data(contentsOf: url))
+                return try JSONDecoder().decode([Animal].self, from: Data(contentsOf: url))
             },
-            save: { cats, kind in
-                let data = try JSONEncoder().encode(cats)
+            save: { animals, kind in
+                let data = try JSONEncoder().encode(animals)
                 try data.write(to: catalogueURL(for: kind), options: .atomic)
             },
             saveImage: { data in
@@ -83,22 +83,22 @@ extension CatStoreClient: DependencyKey {
     }()
 
     /// Fails on use; individual tests override only the endpoints they exercise.
-    static let testValue = CatStoreClient()
+    static let testValue = AnimalStoreClient()
 
-    static var previewValue: CatStoreClient { .inMemory() }
+    static var previewValue: AnimalStoreClient { .inMemory() }
 }
 
-extension CatStoreClient {
+extension AnimalStoreClient {
     /// An in-memory implementation for previews and tests that need working reads and writes.
-    static func inMemory() -> CatStoreClient {
+    static func inMemory() -> AnimalStoreClient {
         let storage = LockIsolated<(
-            catalogues: [CatalogueKind: [Cat]],
+            catalogues: [CatalogueKind: [Animal]],
             images: [String: Data],
             entryCount: Int
         )>(([:], [:], 0))
-        return CatStoreClient(
+        return AnimalStoreClient(
             load: { kind in storage.value.catalogues[kind] ?? [] },
-            save: { cats, kind in storage.withValue { $0.catalogues[kind] = cats } },
+            save: { animals, kind in storage.withValue { $0.catalogues[kind] = animals } },
             saveImage: { data in
                 let fileName = "\(UUID().uuidString).jpg"
                 storage.withValue { $0.images[fileName] = data }
@@ -117,8 +117,8 @@ extension CatStoreClient {
 }
 
 extension DependencyValues {
-    var catStore: CatStoreClient {
-        get { self[CatStoreClient.self] }
-        set { self[CatStoreClient.self] = newValue }
+    var animalStore: AnimalStoreClient {
+        get { self[AnimalStoreClient.self] }
+        set { self[AnimalStoreClient.self] = newValue }
     }
 }

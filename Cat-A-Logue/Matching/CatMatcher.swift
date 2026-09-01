@@ -2,21 +2,21 @@ import ComposableArchitecture
 import CoreLocation
 import Foundation
 
-/// The matcher's recommendation: which existing cat a new photo most likely belongs to.
+/// The matcher's recommendation: which existing animal a new photo most likely belongs to.
 struct MatchSuggestion: Equatable, Sendable {
-    var catID: Cat.ID
-    /// Distance between cat-focused feature prints. Smaller = more similar.
-    var catVisualDistance: Float
+    var animalID: Animal.ID
+    /// Distance between animal-focused feature prints. Smaller = more similar.
+    var animalVisualDistance: Float
     /// Distance between whole-scene feature prints, used only as a light background signal.
     var sceneVisualDistance: Float?
     /// Combined score used to rank eligible matches. Higher = more likely.
     var score: Double
 
-    /// The displayed match confidence is the cat-specific similarity, not the background score.
-    var confidence: Double { catSimilarity }
+    /// The displayed match confidence is the animal-specific similarity, not the background score.
+    var confidence: Double { animalSimilarity }
 
-    var catSimilarity: Double {
-        Self.similarity(for: catVisualDistance)
+    var animalSimilarity: Double {
+        Self.similarity(for: animalVisualDistance)
     }
 
     var sceneSimilarity: Double? {
@@ -33,59 +33,59 @@ struct MatchSuggestion: Equatable, Sendable {
     }
 }
 
-/// Pure, dependency-free logic that decides which existing cat a new photo most likely belongs to.
+/// Pure, dependency-free logic that decides which existing animal a new photo most likely belongs to.
 ///
 /// It is deliberately kept free of Vision and CoreLocation side effects so it can be unit-tested
 /// deterministically: callers inject a `distance` closure that yields the visual distance between
-/// two feature prints. Grouping gates on cat-specific visual similarity, then uses a small amount of
+/// two feature prints. Grouping gates on animal-specific visual similarity, then uses a small amount of
 /// whole-scene/background similarity and geographic proximity to rank matches.
-struct CatMatcher: Sendable {
-    /// Minimum cat-specific similarity for two photos to be considered the same cat.
-    var minimumCatSimilarity: Double
-    /// Maximum metres apart two sightings can be while still counting as the same neighbourhood cat.
+struct AnimalMatcher: Sendable {
+    /// Minimum animal-specific similarity for two photos to be considered the same animal.
+    var minimumAnimalSimilarity: Double
+    /// Maximum metres apart two sightings can be while still counting as the same neighbourhood animal.
     var proximityThreshold: CLLocationDistance
-    /// How much the whole-scene/background score contributes after cat-specific thresholding.
+    /// How much the whole-scene/background score contributes after animal-specific thresholding.
     var sceneWeight: Double
 
     init(
-        minimumCatSimilarity: Double = 0.70,
+        minimumAnimalSimilarity: Double = 0.70,
         proximityThreshold: CLLocationDistance = 200,
         sceneWeight: Double = 0.10
     ) {
-        self.minimumCatSimilarity = minimumCatSimilarity
+        self.minimumAnimalSimilarity = minimumAnimalSimilarity
         self.proximityThreshold = proximityThreshold
         self.sceneWeight = sceneWeight
     }
 
-    /// Ranks `cats` against a candidate photo and returns the best match, or `nil` for "new cat".
+    /// Ranks `animals` against a candidate photo and returns the best match, or `nil` for "new animal".
     ///
     /// - Parameters:
-    ///   - candidateCatFeaturePrint: archived feature print of the cropped cat (nil => cannot match).
+    ///   - candidateAnimalFeaturePrint: archived feature print of the cropped animal (nil => cannot match).
     ///   - candidateSceneFeaturePrint: archived feature print of the whole photo.
     ///   - candidateCoordinate: where the new photo was taken, if known.
-    ///   - cats: the existing catalogue to rank against.
+    ///   - animals: the existing catalogue to rank against.
     ///   - distance: visual distance between two feature prints; throwing calls are skipped.
-    /// - Returns: the highest scoring cat whose cat-specific similarity passes the threshold.
+    /// - Returns: the highest scoring animal whose animal-specific similarity passes the threshold.
     func bestMatch(
-        candidateCatFeaturePrint: Data?,
+        candidateAnimalFeaturePrint: Data?,
         candidateSceneFeaturePrint: Data?,
         candidateCoordinate: Coordinate?,
-        cats: IdentifiedArrayOf<Cat>,
+        animals: IdentifiedArrayOf<Animal>,
         distance: (Data, Data) throws -> Float
     ) -> MatchSuggestion? {
-        guard let candidateCatFeaturePrint else { return nil }
+        guard let candidateAnimalFeaturePrint else { return nil }
 
         var suggestions: [MatchSuggestion] = []
-        for cat in cats {
+        for animal in animals {
             var best: MatchSuggestion?
-            for sighting in cat.sightings {
+            for sighting in animal.sightings {
                 // When both coordinates are known, exclude sightings that are too far away.
                 if let candidateCoordinate, let sightingCoordinate = sighting.coordinate,
                    candidateCoordinate.distance(to: sightingCoordinate) > proximityThreshold {
                     continue
                 }
 
-                let storedCatPrint = sighting.catFeaturePrintData
+                let storedAnimalPrint = sighting.animalFeaturePrintData
                 let sceneDistance: Float?
                 if let candidateSceneFeaturePrint, let storedScenePrint = sighting.featurePrintData {
                     sceneDistance = try? distance(candidateSceneFeaturePrint, storedScenePrint)
@@ -93,25 +93,25 @@ struct CatMatcher: Sendable {
                     sceneDistance = nil
                 }
 
-                let catDistance: Float?
-                if let storedCatPrint {
-                    catDistance = try? distance(candidateCatFeaturePrint, storedCatPrint)
+                let animalDistance: Float?
+                if let storedAnimalPrint {
+                    animalDistance = try? distance(candidateAnimalFeaturePrint, storedAnimalPrint)
                 } else {
                     // Legacy sightings only stored whole-scene prints. Compare scene-to-scene rather
                     // than crop-to-scene so existing catalogues can still produce matches.
-                    catDistance = sceneDistance
+                    animalDistance = sceneDistance
                 }
-                guard let catDistance else { continue }
+                guard let animalDistance else { continue }
 
-                let catSimilarity = MatchSuggestion.similarity(for: catDistance)
-                guard catSimilarity >= minimumCatSimilarity else { continue }
+                let animalSimilarity = MatchSuggestion.similarity(for: animalDistance)
+                guard animalSimilarity >= minimumAnimalSimilarity else { continue }
 
-                let sceneSimilarity = sceneDistance.map(MatchSuggestion.similarity(for:)) ?? catSimilarity
+                let sceneSimilarity = sceneDistance.map(MatchSuggestion.similarity(for:)) ?? animalSimilarity
                 let clampedSceneWeight = max(0, min(1, sceneWeight))
-                let score = catSimilarity * (1 - clampedSceneWeight) + sceneSimilarity * clampedSceneWeight
+                let score = animalSimilarity * (1 - clampedSceneWeight) + sceneSimilarity * clampedSceneWeight
                 let suggestion = MatchSuggestion(
-                    catID: cat.id,
-                    catVisualDistance: catDistance,
+                    animalID: animal.id,
+                    animalVisualDistance: animalDistance,
                     sceneVisualDistance: sceneDistance,
                     score: score
                 )

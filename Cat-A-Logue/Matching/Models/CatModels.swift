@@ -77,7 +77,7 @@ extension Coordinate {
 
 // MARK: - Sighting
 
-/// A single photographed encounter with a cat.
+/// A single photographed encounter with an animal.
 struct Sighting: Equatable, Codable, Identifiable, Sendable {
     let id: UUID
     var date: Date
@@ -90,8 +90,8 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
     var placeName: String?
     /// Free-form notes recorded with this sighting.
     var notes: String
-    /// Archived Vision `VNFeaturePrintObservation` for the cropped cat when Vision can localize one.
-    var catFeaturePrintData: Data?
+    /// Archived Vision `VNFeaturePrintObservation` for the cropped animal when Vision can localize one.
+    var animalFeaturePrintData: Data?
     /// Archived Vision `VNFeaturePrintObservation` for the whole scene, kept as a light background signal.
     var featurePrintData: Data?
 
@@ -102,7 +102,7 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
         coordinate: Coordinate? = nil,
         placeName: String? = nil,
         notes: String = "",
-        catFeaturePrintData: Data? = nil,
+        animalFeaturePrintData: Data? = nil,
         featurePrintData: Data? = nil
     ) {
         self.id = id
@@ -111,7 +111,7 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
         self.coordinate = coordinate
         self.placeName = placeName
         self.notes = notes
-        self.catFeaturePrintData = catFeaturePrintData
+        self.animalFeaturePrintData = animalFeaturePrintData
         self.featurePrintData = featurePrintData
     }
 
@@ -122,7 +122,7 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
         case coordinate
         case placeName
         case notes
-        case catFeaturePrintData
+        case animalFeaturePrintData
         case featurePrintData
     }
 
@@ -134,26 +134,26 @@ struct Sighting: Equatable, Codable, Identifiable, Sendable {
         self.coordinate = try container.decodeIfPresent(Coordinate.self, forKey: .coordinate)
         self.placeName = try container.decodeIfPresent(String.self, forKey: .placeName)
         self.notes = try container.decodeIfPresent(String.self, forKey: .notes) ?? ""
-        self.catFeaturePrintData = try container.decodeIfPresent(Data.self, forKey: .catFeaturePrintData)
+        self.animalFeaturePrintData = try container.decodeIfPresent(Data.self, forKey: .animalFeaturePrintData)
         self.featurePrintData = try container.decodeIfPresent(Data.self, forKey: .featurePrintData)
     }
 }
 
-// MARK: - Cat
+// MARK: - Animal
 
-/// A neighbourhood cat: its Top-Trumps card details plus every sighting photographed of it.
-struct Cat: Equatable, Codable, Identifiable, Sendable {
+/// A neighbourhood animal: its Top-Trumps card details plus every sighting photographed of it.
+struct Animal: Equatable, Codable, Identifiable, Sendable {
     let id: UUID
     var name: String
     var breed: String
-    var stats: CatStats
+    var stats: AnimalStats
     var sightings: IdentifiedArrayOf<Sighting>
 
     init(
         id: UUID,
         name: String,
         breed: String = "",
-        stats: CatStats = CatStats(),
+        stats: AnimalStats = AnimalStats(),
         sightings: IdentifiedArrayOf<Sighting> = []
     ) {
         self.id = id
@@ -176,12 +176,12 @@ struct Cat: Equatable, Codable, Identifiable, Sendable {
         self.id = try container.decode(UUID.self, forKey: .id)
         self.name = try container.decode(String.self, forKey: .name)
         self.breed = try container.decodeIfPresent(String.self, forKey: .breed) ?? ""
-        self.stats = try container.decode(CatStats.self, forKey: .stats)
+        self.stats = try container.decode(AnimalStats.self, forKey: .stats)
         self.sightings = try container.decode(IdentifiedArrayOf<Sighting>.self, forKey: .sightings)
     }
 }
 
-extension Cat {
+extension Animal {
     /// The most recent sighting, used for the card's cover photo and "last seen" label.
     var mostRecentSighting: Sighting? {
         sightings.max { $0.date < $1.date }

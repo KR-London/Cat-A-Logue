@@ -6,14 +6,14 @@ import Foundation
 enum AppFeatureTestSupport {
     struct CaptureResult: Equatable {
         var state: AppFeature.State
-        var savedCats: [Cat]
+        var savedAnimals: [Animal]
         var savedEntryCount: Int?
     }
 
-    static func loadCatsOnTask(stored: [Cat], entryCount: Int = 0) async -> AppFeature.State {
+    static func loadAnimalsOnTask(stored: [Animal], entryCount: Int = 0) async -> AppFeature.State {
         await withDependencies {
-            $0.catStore.load = { _ in stored }
-            $0.catStore.loadEntryCount = { entryCount }
+            $0.animalStore.load = { _ in stored }
+            $0.animalStore.loadEntryCount = { entryCount }
             $0.purchases.premiumUpdates = { finishedPremiumUpdates() }
         } operation: {
             let store = Store(initialState: AppFeature.State()) {
@@ -24,19 +24,19 @@ enum AppFeatureTestSupport {
         }
     }
 
-    static func addNewCatSighting(
+    static func addNewAnimalSighting(
         request: CaptureFeature.AddSightingRequest,
         fixedDate: Date
     ) async -> CaptureResult {
-        let savedCats = LockIsolated<[Cat]>([])
+        let savedAnimals = LockIsolated<[Animal]>([])
         let savedEntryCount = LockIsolated<Int?>(nil)
 
         return await withDependencies {
             $0.uuid = .incrementing
             $0.date = .constant(fixedDate)
-            $0.catStore.saveImage = { _ in "photo.jpg" }
-            $0.catStore.save = { cats, _ in savedCats.setValue(cats) }
-            $0.catStore.saveEntryCount = { count in savedEntryCount.setValue(count) }
+            $0.animalStore.saveImage = { _ in "photo.jpg" }
+            $0.animalStore.save = { animals, _ in savedAnimals.setValue(animals) }
+            $0.animalStore.saveEntryCount = { count in savedEntryCount.setValue(count) }
         } operation: {
             let store = Store(initialState: AppFeature.State()) {
                 AppFeature()
@@ -45,25 +45,25 @@ enum AppFeatureTestSupport {
             await store.send(.capture(.presented(.delegate(.addSighting(request))))).finish()
             return CaptureResult(
                 state: store.state,
-                savedCats: savedCats.value,
+                savedAnimals: savedAnimals.value,
                 savedEntryCount: savedEntryCount.value
             )
         }
     }
 
-    static func addExistingCatSighting(
-        existing: Cat,
+    static func addExistingAnimalSighting(
+        existing: Animal,
         request: CaptureFeature.AddSightingRequest,
         fixedDate: Date
     ) async -> AppFeature.State {
         await withDependencies {
             $0.uuid = .incrementing
             $0.date = .constant(fixedDate)
-            $0.catStore.saveImage = { _ in "photo.jpg" }
-            $0.catStore.save = { _, _ in }
-            $0.catStore.saveEntryCount = { _ in }
+            $0.animalStore.saveImage = { _ in "photo.jpg" }
+            $0.animalStore.save = { _, _ in }
+            $0.animalStore.saveEntryCount = { _ in }
         } operation: {
-            let store = Store(initialState: AppFeature.State(cats: [existing])) {
+            let store = Store(initialState: AppFeature.State(animals: [existing])) {
                 AppFeature()
             }
             store.send(.imageCaptured(request.imageData, matchThreshold: 0.70))

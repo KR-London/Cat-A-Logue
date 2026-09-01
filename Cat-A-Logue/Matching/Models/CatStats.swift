@@ -4,7 +4,7 @@ import Foundation
 ///
 /// The stored property names are kept stable for compatibility with existing saved catalogues, while
 /// the UI presents catalogue-specific labels and icons for cats, birds, and dogs.
-struct CatStats: Equatable, Codable, Sendable {
+struct AnimalStats: Equatable, Codable, Sendable {
     var cuteness: Int
     var shyness: Int
     var huntingSkill: Int
@@ -21,7 +21,7 @@ struct CatStats: Equatable, Codable, Sendable {
     static let range = 0...10
 }
 
-extension CatStats {
+extension AnimalStats {
     /// Stable metadata describing each stored stat slot, so the UI can render/edit them generically.
     enum Attribute: String, CaseIterable, Identifiable, Sendable {
         case cuteness

@@ -9,7 +9,7 @@ import AppKit
 
 extension Image {
     /// Cross-platform construction of a SwiftUI `Image` from raw photo data.
-    init?(catPhotoData data: Data) {
+    init?(animalPhotoData data: Data) {
         #if canImport(UIKit)
         guard let uiImage = UIImage(data: data) else { return nil }
         self = Image(uiImage: uiImage)
@@ -27,7 +27,7 @@ struct SightingImage: View {
     let fileName: String?
     var contentMode: ContentMode = .fill
 
-    @Dependency(\.catStore) private var catStore
+    @Dependency(\.animalStore) private var animalStore
     @State private var image: Image?
 
     var body: some View {
@@ -55,8 +55,8 @@ struct SightingImage: View {
             image = nil
             return
         }
-        guard let data = try? catStore.loadImage(fileName) else { return }
-        image = Image(catPhotoData: data)
+        guard let data = try? animalStore.loadImage(fileName) else { return }
+        image = Image(animalPhotoData: data)
     }
 }
 

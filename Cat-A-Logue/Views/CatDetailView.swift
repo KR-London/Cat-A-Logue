@@ -1,9 +1,9 @@
 import ComposableArchitecture
 import SwiftUI
 
-/// Detail screen for one cat: editable name/stats plus every sighting photographed of it.
-struct CatDetailView: View {
-    @Bindable var store: StoreOf<CatDetailFeature>
+/// Detail screen for one animal: editable name/stats plus every sighting photographed of it.
+struct AnimalDetailView: View {
+    @Bindable var store: StoreOf<AnimalDetailFeature>
 
     /// The sighting a pending long-press deletion refers to; drives the confirmation dialog.
     @State private var sightingPendingDeletion: Sighting?
@@ -14,7 +14,7 @@ struct CatDetailView: View {
     var body: some View {
         Form {
             Section {
-                SightingImage(fileName: store.cat.coverPhotoFileName)
+                SightingImage(fileName: store.animal.coverPhotoFileName)
                     .frame(height: 220)
                     .frame(maxWidth: .infinity)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -23,17 +23,17 @@ struct CatDetailView: View {
             }
 
             Section("Profile") {
-                TextField("Name", text: $store.cat.name)
-                TextField("Breed", text: $store.cat.breed)
+                TextField("Name", text: $store.animal.name)
+                TextField("Breed", text: $store.animal.breed)
             }
 
             Section("Stats") {
-                StatEditorView(stats: $store.cat.stats, catalogueKind: store.catalogueKind)
+                StatEditorView(stats: $store.animal.stats, catalogueKind: store.catalogueKind)
                     .padding(.vertical, 4)
             }
 
-            Section("Sightings (\(store.cat.sightingCount))") {
-                ForEach(store.cat.sightingsByRecency) { sighting in
+            Section("Sightings (\(store.animal.sightingCount))") {
+                ForEach(store.animal.sightingsByRecency) { sighting in
                     SightingRow(
                         sighting: sighting,
                         showLocation: showSightingLocation,
@@ -57,7 +57,7 @@ struct CatDetailView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.background)
         .listRowBackground(Theme.surface)
-        .navigationTitle(store.cat.name)
+        .navigationTitle(store.animal.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

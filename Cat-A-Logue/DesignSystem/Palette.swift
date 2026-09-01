@@ -56,7 +56,14 @@ private enum SageSwatches {
     /// Sage green — the botanical identity hue.
     static let sage = Color(hex: "#8FA28A")
     /// Warm gold / camel — the one warm note, used to make things pop.
-    static let camel = Color(hex: "#C8A96B")
+    ///
+    /// Deepened well past the original pale camel (#C8A96B, ~0.46 luminance) so it stays legible even
+    /// as *button text* on white: because ``Theme/accent`` is the app-wide `.tint`, this colour draws
+    /// confirmation-dialog and toolbar button labels, which sit on near-white material and therefore
+    /// need WCAG's 4.5:1 text-contrast — not just the 3:1 asked of the stat-bar fill. A warm gold only
+    /// clears 4.5:1 on white once it's this dark; this deep amber reads at ~5.9:1 on white, ~5.3:1 on
+    /// the paper background, while keeping the "one warm note" identity.
+    static let camel = Color(hex: "#8A5A00")
 
     // Derived deeps (not brand colours, but built from the same family so the scheme reads as one).
 
@@ -66,6 +73,9 @@ private enum SageSwatches {
     static let sageDeep = Color(hex: "#55684F")
     /// Softly lifted near-white — raised surfaces in light mode.
     static let linen = Color(hex: "#FDFCF8")
+    /// Pale sage — the unfilled stat-bar track in light mode. Kept much lighter than ``mist`` so the
+    /// deepened ``camel`` fill separates from it at ≥3:1 (mist itself sat too close to the gold fill).
+    static let trackLight = Color(hex: "#E4EADD")
 
     /// Darkest forest — the dark-mode page.
     static let forest = Color(hex: "#1B231D")
@@ -105,7 +115,7 @@ extension Palette {
 
         separator: Color(light: SageSwatches.sage.opacity(0.45), dark: SageSwatches.sage.opacity(0.3)),
         statFill: Color(light: SageSwatches.camel, dark: SageSwatches.camelBright),
-        statTrack: Color(light: SageSwatches.mist, dark: SageSwatches.track)
+        statTrack: Color(light: SageSwatches.trackLight, dark: SageSwatches.track)
     )
 }
 

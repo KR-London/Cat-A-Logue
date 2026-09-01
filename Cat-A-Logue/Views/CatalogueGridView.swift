@@ -2,19 +2,20 @@ import ComposableArchitecture
 import SwiftUI
 
 #if DEBUG
-import UIKit
+import ImageIO
+import UniformTypeIdentifiers
 #endif
 
-/// The catalogue: every neighbourhood cat as a grid of tappable cards. Each card pushes a detail
+/// The catalogue: every neighbourhood animal as a grid of tappable cards. Each card pushes a detail
 /// screen via the navigation stack owned by ``AppFeature``.
 struct CatalogueGridView: View {
-    let cats: IdentifiedArrayOf<Cat>
+    let animals: IdentifiedArrayOf<Animal>
     let catalogueKind: CatalogueKind
     /// Called once the user confirms deletion of an entry.
-    var onDelete: (Cat) -> Void = { _ in }
+    var onDelete: (Animal) -> Void = { _ in }
 
     /// The entry a pending long-press deletion refers to; drives the confirmation dialog.
-    @State private var catPendingDeletion: Cat?
+    @State private var animalPendingDeletion: Animal?
 
     private enum Layout {
         static let minimumCardWidth: CGFloat = 160
@@ -36,17 +37,17 @@ struct CatalogueGridView: View {
     var body: some View {
         ScrollView {
             LazyVGrid(columns: columns, alignment: .center, spacing: Layout.spacing) {
-                ForEach(cats) { cat in
+                ForEach(animals) { animal in
                     NavigationLink(
                         state: AppFeature.Path.State.detail(
-                            CatDetailFeature.State(cat: cat, catalogueKind: catalogueKind)
+                            AnimalDetailFeature.State(animal: animal, catalogueKind: catalogueKind)
                         )
                     ) {
-                        CatCardView(cat: cat, catalogueKind: catalogueKind)
+                        AnimalCardView(animal: animal, catalogueKind: catalogueKind)
                             .contentShape(
                                 RoundedRectangle(cornerRadius: 8, style: .continuous)
                             )
-                            .onLongPressGesture { catPendingDeletion = cat }
+                            .onLongPressGesture { animalPendingDeletion = animal }
                     }
                     .buttonStyle(.plain)
                 }
@@ -55,36 +56,36 @@ struct CatalogueGridView: View {
             .padding(.vertical, Layout.verticalPadding)
         }
         .confirmationDialog(
-            "Delete \(catPendingDeletion?.name ?? "")?",
+            "Delete \(animalPendingDeletion?.name ?? "")?",
             isPresented: Binding(
-                get: { catPendingDeletion != nil },
-                set: { if !$0 { catPendingDeletion = nil } }
+                get: { animalPendingDeletion != nil },
+                set: { if !$0 { animalPendingDeletion = nil } }
             ),
             titleVisibility: .visible,
-            presenting: catPendingDeletion
-        ) { cat in
-            Button("Delete", role: .destructive) { onDelete(cat) }
+            presenting: animalPendingDeletion
+        ) { animal in
+            Button("Delete", role: .destructive) { onDelete(animal) }
             Button("Cancel", role: .cancel) {}
-        } message: { cat in
-            Text("This removes \(cat.name) and \(cat.sightingCount) sighting\(cat.sightingCount == 1 ? "" : "s") from your catalogue. This can't be undone.")
+        } message: { animal in
+            Text("This removes \(animal.name) and \(animal.sightingCount) sighting\(animal.sightingCount == 1 ? "" : "s") from your catalogue. This can't be undone.")
         }
     }
 }
 
 #if DEBUG
-extension Cat {
+extension Animal {
     /// Sample entries whose cover photos span several aspect ratios, so previews exercise the
     /// aspect-fill cropping rather than a placeholder. Photo file names map to ``previewPhotos``.
-    static func previewSamples() -> IdentifiedArrayOf<Cat> {
-        let specs: [(name: String, breed: String, file: String, stats: CatStats)] = [
-            ("Whiskers", "Tabby", "landscape.jpg", CatStats(cuteness: 9, shyness: 3, huntingSkill: 7, grumpiness: 4)),
-            ("Mr. Fluffington the Third", "Maine Coon", "portrait.jpg", CatStats(cuteness: 8, shyness: 6, huntingSkill: 5, grumpiness: 8)),
-            ("Cleo", "", "square.jpg", CatStats(cuteness: 6, shyness: 9, huntingSkill: 8, grumpiness: 2)),
-            ("Salem", "British Shorthair", "panorama.jpg", CatStats(cuteness: 7, shyness: 4, huntingSkill: 6, grumpiness: 9)),
-            ("Biscuit", "Ragdoll", "tall.jpg", CatStats(cuteness: 10, shyness: 5, huntingSkill: 3, grumpiness: 1)),
+    static func previewSamples() -> IdentifiedArrayOf<Animal> {
+        let specs: [(name: String, breed: String, file: String, stats: AnimalStats)] = [
+            ("Whiskers", "Tabby", "landscape.jpg", AnimalStats(cuteness: 9, shyness: 3, huntingSkill: 7, grumpiness: 4)),
+            ("Mr. Fluffington the Third", "Maine Coon", "portrait.jpg", AnimalStats(cuteness: 8, shyness: 6, huntingSkill: 5, grumpiness: 8)),
+            ("Cleo", "", "square.jpg", AnimalStats(cuteness: 6, shyness: 9, huntingSkill: 8, grumpiness: 2)),
+            ("Salem", "British Shorthair", "panorama.jpg", AnimalStats(cuteness: 7, shyness: 4, huntingSkill: 6, grumpiness: 9)),
+            ("Biscuit", "Ragdoll", "tall.jpg", AnimalStats(cuteness: 10, shyness: 5, huntingSkill: 3, grumpiness: 1)),
         ]
-        let cats = specs.enumerated().map { index, spec in
-            Cat(
+        let animals = specs.enumerated().map { index, spec in
+            Animal(
                 id: UUID(uuidString: "00000000-0000-0000-0000-\(String(format: "%012x", index))")!,
                 name: spec.name,
                 breed: spec.breed,
@@ -98,7 +99,7 @@ extension Cat {
                 ]
             )
         }
-        return IdentifiedArray(uniqueElements: cats)
+        return IdentifiedArray(uniqueElements: animals)
     }
 
     /// Reference cover photos keyed by file name, spanning aspect ratios from panorama to tall.
@@ -129,9 +130,9 @@ extension Cat {
 }
 
 #Preview("Catalogue Grid") {
-    prepareDependencies { $0.catStore.loadImage = { name in Cat.previewPhotos[name] ?? Data() } }
+    prepareDependencies { $0.animalStore.loadImage = { name in Animal.previewPhotos[name] ?? Data() } }
     return NavigationStack {
-        CatalogueGridView(cats: Cat.previewSamples(), catalogueKind: .cats)
+        CatalogueGridView(animals: Animal.previewSamples(), catalogueKind: .cats)
     }
 }
 #endif

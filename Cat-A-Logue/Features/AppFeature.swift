@@ -8,7 +8,7 @@ struct AppFeature {
     /// Destinations reachable from the navigation stack.
     @Reducer
     enum Path {
-        case detail(CatDetailFeature)
+        case detail(AnimalDetailFeature)
     }
 
     /// Free users may record this many sightings before the paywall gates further captures. Beyond
@@ -18,7 +18,7 @@ struct AppFeature {
     @ObservableState
     struct State: Equatable {
         var selectedCatalogueKind: CatalogueKind = .cats
-        var cats: IdentifiedArrayOf<Cat> = []
+        var animals: IdentifiedArrayOf<Animal> = []
         var isLoading = false
         /// Whether the "Cat-A-Logue Plus" entitlement is active (source of truth: RevenueCat).
         var isPremium = false
@@ -26,7 +26,7 @@ struct AppFeature {
         /// A capture held back while the paywall is shown, replayed after a successful purchase.
         var pendingCapture: PendingCapture?
         /// Lifetime count of entries a free user has created, gating the paywall. Hydrated from
-        /// ``CatStoreClient`` at launch and written through on every new entry, so the limit
+        /// ``AnimalStoreClient`` at launch and written through on every new entry, so the limit
         /// survives relaunches.
         var freeEntriesUsed = 0
         var path = StackState<Path.State>()
@@ -41,13 +41,13 @@ struct AppFeature {
     enum Action {
         case task(CatalogueKind)
         case catalogueSelected(CatalogueKind)
-        case catsLoaded(CatalogueKind, [Cat])
+        case catsLoaded(CatalogueKind, [Animal])
         /// The free-entry usage count hydrated from disk at launch.
         case freeEntriesUsedLoaded(Int)
         /// Sent by the view once a photo has been captured or picked.
         case imageCaptured(Data, matchThreshold: Double)
         /// Sent when the user confirms deletion of a catalogue entry.
-        case deleteCat(Cat.ID)
+        case deleteAnimal(Animal.ID)
         case capture(PresentationAction<CaptureFeature.Action>)
         case path(StackActionOf<Path>)
         /// Latest entitlement state from RevenueCat.
@@ -64,14 +64,14 @@ struct AppFeature {
             switch action {
             case let .task(kind):
                 @Dependency(\.purchases) var purchases
-                @Dependency(\.catStore) var catStore
+                @Dependency(\.animalStore) var animalStore
                 // Observe entitlement changes for the app's lifetime. RevenueCat's stream emits the
                 // current value immediately, so this also does the initial hydration.
                 return .merge(
                     .concatenate(
                         loadCatalogue(kind, state: &state),
                         .run { send in
-                            let count = (try? catStore.loadEntryCount()) ?? 0
+                            let count = (try? animalStore.loadEntryCount()) ?? 0
                             await send(.freeEntriesUsedLoaded(count))
                         }
                     ),
@@ -93,10 +93,10 @@ struct AppFeature {
                 state.freeEntriesUsed = count
                 return .none
 
-            case let .catsLoaded(kind, cats):
+            case let .catsLoaded(kind, animals):
                 guard kind == state.selectedCatalogueKind else { return .none }
                 state.isLoading = false
-                state.cats = IdentifiedArray(uniqueElements: cats)
+                state.animals = IdentifiedArray(uniqueElements: animals)
                 return .none
 
             case let .imageCaptured(data, matchThreshold):
@@ -109,21 +109,21 @@ struct AppFeature {
                 }
                 state.capture = CaptureFeature.State(
                     imageData: data,
-                    cats: state.cats,
+                    animals: state.animals,
                     catalogueKind: state.selectedCatalogueKind,
                     matchThreshold: matchThreshold
                 )
                 return .none
 
-            case let .deleteCat(id):
-                @Dependency(\.catStore) var catStore
+            case let .deleteAnimal(id):
+                @Dependency(\.animalStore) var animalStore
                 let kind = state.selectedCatalogueKind
-                state.cats.remove(id: id)
-                let cats = state.cats
-                return .run { _ in try catStore.save(Array(cats), kind) }
+                state.animals.remove(id: id)
+                let animals = state.animals
+                return .run { _ in try animalStore.save(Array(animals), kind) }
 
             case let .capture(.presented(.delegate(.addSighting(request)))):
-                @Dependency(\.catStore) var catStore
+                @Dependency(\.animalStore) var animalStore
                 @Dependency(\.uuid) var uuid
                 @Dependency(\.date.now) var now
                 state.capture = nil
@@ -133,15 +133,15 @@ struct AppFeature {
                 let isCurrentCatalogue = request.catalogueKind == state.selectedCatalogueKind
                 state.selectedCatalogueKind = request.catalogueKind
                 state.path.removeAll()
-                let currentCats = state.cats
+                let currentAnimals = state.animals
                 return .run { send in
-                    let sourceCats = isCurrentCatalogue
-                        ? currentCats
-                        : IdentifiedArray(uniqueElements: (try? catStore.load(request.catalogueKind)) ?? [])
+                    let sourceAnimals = isCurrentCatalogue
+                        ? currentAnimals
+                        : IdentifiedArray(uniqueElements: (try? animalStore.load(request.catalogueKind)) ?? [])
                     let updated = try applySighting(
-                        request, to: sourceCats, catStore: catStore, uuid: uuid, now: now
+                        request, to: sourceAnimals, animalStore: animalStore, uuid: uuid, now: now
                     )
-                    try catStore.saveEntryCount(freeEntriesUsed)
+                    try animalStore.saveEntryCount(freeEntriesUsed)
                     await send(.catsLoaded(request.catalogueKind, Array(updated)))
                 }
 
@@ -157,7 +157,7 @@ struct AppFeature {
                     state.pendingCapture = nil
                     state.capture = CaptureFeature.State(
                         imageData: pending.imageData,
-                        cats: state.cats,
+                        animals: state.animals,
                         catalogueKind: state.selectedCatalogueKind,
                         matchThreshold: pending.matchThreshold
                     )
@@ -179,12 +179,12 @@ struct AppFeature {
                     await send(.entitlementUpdated(active))
                 }
 
-            case let .path(.element(id: _, action: .detail(.delegate(.catUpdated(cat))))):
-                @Dependency(\.catStore) var catStore
+            case let .path(.element(id: _, action: .detail(.delegate(.animalUpdated(animal))))):
+                @Dependency(\.animalStore) var animalStore
                 let kind = state.selectedCatalogueKind
-                state.cats[id: cat.id] = cat
-                let cats = state.cats
-                return .run { _ in try catStore.save(Array(cats), kind) }
+                state.animals[id: animal.id] = animal
+                let animals = state.animals
+                return .run { _ in try animalStore.save(Array(animals), kind) }
 
             case .path:
                 return .none
@@ -197,12 +197,12 @@ struct AppFeature {
     }
 
     private func loadCatalogue(_ kind: CatalogueKind, state: inout State) -> Effect<Action> {
-        @Dependency(\.catStore) var catStore
+        @Dependency(\.animalStore) var animalStore
         state.selectedCatalogueKind = kind
         state.isLoading = true
         return .run { send in
-            let cats = (try? catStore.load(kind)) ?? []
-            await send(.catsLoaded(kind, cats))
+            let animals = (try? animalStore.load(kind)) ?? []
+            await send(.catsLoaded(kind, animals))
         }
     }
 }
@@ -213,12 +213,12 @@ extension AppFeature.Path.State: Equatable {}
 /// persists the whole catalogue, and returns the updated catalogue.
 private func applySighting(
     _ request: CaptureFeature.AddSightingRequest,
-    to cats: IdentifiedArrayOf<Cat>,
-    catStore: CatStoreClient,
+    to animals: IdentifiedArrayOf<Animal>,
+    animalStore: AnimalStoreClient,
     uuid: UUIDGenerator,
     now: Date
-) throws -> IdentifiedArrayOf<Cat> {
-    let fileName = try catStore.saveImage(request.imageData)
+) throws -> IdentifiedArrayOf<Animal> {
+    let fileName = try animalStore.saveImage(request.imageData)
     let sighting = Sighting(
         id: uuid(),
         date: now,
@@ -226,20 +226,20 @@ private func applySighting(
         coordinate: request.coordinate,
         placeName: request.placeName,
         notes: request.notes,
-        catFeaturePrintData: request.catFeaturePrintData,
+        animalFeaturePrintData: request.animalFeaturePrintData,
         featurePrintData: request.featurePrintData
     )
 
-    var updated = cats
+    var updated = animals
     switch request.target {
     case let .existing(id):
         updated[id: id]?.sightings.append(sighting)
-    case let .newCat(name, breed, stats):
-        var cat = Cat(id: uuid(), name: name, breed: breed, stats: stats)
-        cat.sightings.append(sighting)
-        updated.append(cat)
+    case let .newAnimal(name, breed, stats):
+        var animal = Animal(id: uuid(), name: name, breed: breed, stats: stats)
+        animal.sightings.append(sighting)
+        updated.append(animal)
     }
 
-    try catStore.save(Array(updated), request.catalogueKind)
+    try animalStore.save(Array(updated), request.catalogueKind)
     return updated
 }

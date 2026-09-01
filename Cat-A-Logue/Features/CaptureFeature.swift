@@ -4,8 +4,8 @@ import os
 
 private let analysisLogger = Logger(subsystem: "Cat-A-Logue", category: "ImageAnalysis")
 
-/// Drives the "new sighting" flow: analyse a freshly captured photo, suggest which known cat it is
-/// (or a new cat), let the user confirm/override, then hand the confirmed sighting to the parent.
+/// Drives the "new sighting" flow: analyse a freshly captured photo, suggest which known animal it is
+/// (or a new animal), let the user confirm/override, then hand the confirmed sighting to the parent.
 @Reducer
 struct CaptureFeature {
     @ObservableState
@@ -13,13 +13,13 @@ struct CaptureFeature {
         /// The captured photo being catalogued.
         var imageData: Data
         /// Read-only snapshot of the current catalogue, used only to rank matches.
-        var cats: IdentifiedArrayOf<Cat>
+        var animals: IdentifiedArrayOf<Animal>
 
         var isAnalyzing = true
-        var showNotACatWarning = false
+        var showCatalogueMismatchWarning = false
         var coordinate: Coordinate?
         var placeName: String?
-        var catFeaturePrintData: Data?
+        var animalFeaturePrintData: Data?
         var featurePrintData: Data?
         var suggestion: MatchSuggestion?
         var catalogueKind: CatalogueKind
@@ -33,44 +33,44 @@ struct CaptureFeature {
         var matchThreshold = 0.70
         var classificationThreshold = 0.15
 
-        var selection: Selection = .newCat
+        var selection: Selection = .newAnimal
         var draftName = ""
         var draftBreed = ""
         var draftNotes = ""
-        var draftStats = CatStats()
+        var draftStats = AnimalStats()
 
         init(
             imageData: Data,
-            cats: IdentifiedArrayOf<Cat> = [],
+            animals: IdentifiedArrayOf<Animal> = [],
             catalogueKind: CatalogueKind = .cats,
             matchThreshold: Double = 0.70
         ) {
             self.imageData = imageData
-            self.cats = cats
+            self.animals = animals
             self.catalogueKind = catalogueKind
             self.selectedCatalogueKind = catalogueKind
             self.matchThreshold = matchThreshold
         }
 
-        /// Whether the new photo attaches to an existing cat or creates a new one.
+        /// Whether the new photo attaches to an existing animal or creates a new one.
         enum Selection: Equatable {
-            case existingCat(Cat.ID)
-            case newCat
+            case existingAnimal(Animal.ID)
+            case newAnimal
         }
 
-        /// The cat the matcher suggested, if any.
-        var suggestedCat: Cat? {
+        /// The animal the matcher suggested, if any.
+        var suggestedAnimal: Animal? {
             guard let suggestion else { return nil }
-            return cats[id: suggestion.catID]
+            return animals[id: suggestion.animalID]
         }
 
-        /// A save is valid when the sighting is accepted and either attaches to an existing cat or a new cat has a non-blank name.
+        /// A save is valid when the sighting is accepted and either attaches to an existing animal or a new animal has a non-blank name.
         var canSave: Bool {
             guard !isRejected else { return false }
             switch selection {
-            case .existingCat:
+            case .existingAnimal:
                 return true
-            case .newCat:
+            case .newAnimal:
                 return !draftName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             }
         }
@@ -81,7 +81,7 @@ struct CaptureFeature {
         case task
         case locationResponse(Coordinate?, placeName: String?)
         case analysisResponse(
-            catFeaturePrint: Data?,
+            animalFeaturePrint: Data?,
             featurePrint: Data?,
             classification: AnimalClassification?,
             suggestion: MatchSuggestion?,
@@ -89,7 +89,7 @@ struct CaptureFeature {
         )
         case selectCatalogueKind(CatalogueKind)
         case rejectClassificationChanged(Bool)
-        case selectCat(State.Selection)
+        case selectAnimal(State.Selection)
         case saveButtonTapped
         case cancelButtonTapped
         case delegate(Delegate)
@@ -105,14 +105,14 @@ struct CaptureFeature {
         var coordinate: Coordinate?
         var placeName: String?
         var notes: String
-        var catFeaturePrintData: Data?
+        var animalFeaturePrintData: Data?
         var featurePrintData: Data?
         var catalogueKind: CatalogueKind
         var target: Target
 
         enum Target: Equatable {
-            case existing(Cat.ID)
-            case newCat(name: String, breed: String, stats: CatStats)
+            case existing(Animal.ID)
+            case newAnimal(name: String, breed: String, stats: AnimalStats)
         }
     }
 
@@ -128,9 +128,9 @@ struct CaptureFeature {
                 @Dependency(\.locationClient) var locationClient
                 state.isAnalyzing = true
                 let imageData = state.imageData
-                let cats = state.cats
-                let matcher = CatMatcher(minimumCatSimilarity: state.matchThreshold)
-                let catFeaturePrint = imageAnalysis.catFeaturePrint
+                let animals = state.animals
+                let matcher = AnimalMatcher(minimumAnimalSimilarity: state.matchThreshold)
+                let animalFeaturePrint = imageAnalysis.catFeaturePrint
                 let featurePrint = imageAnalysis.featurePrint
                 let classifyCatalogue = imageAnalysis.classifyCatalogue
                 let distance = imageAnalysis.distance
@@ -150,10 +150,10 @@ struct CaptureFeature {
                         analysisLogger.error("Catalogue classification failed: \(error.localizedDescription, privacy: .public)")
                     }
 
-                    var catPrintResult: Data?
+                    var animalPrintResult: Data?
                     var scenePrintResult: Data?
                     do {
-                        catPrintResult = try await catFeaturePrint(imageData)
+                        animalPrintResult = try await animalFeaturePrint(imageData)
                         scenePrintResult = try await featurePrint(imageData)
                     } catch {
                         analysisFailed = true
@@ -161,14 +161,14 @@ struct CaptureFeature {
                     }
 
                     let suggestion = matcher.bestMatch(
-                        candidateCatFeaturePrint: catPrintResult,
+                        candidateAnimalFeaturePrint: animalPrintResult,
                         candidateSceneFeaturePrint: scenePrintResult,
                         candidateCoordinate: nil,
-                        cats: cats,
+                        animals: animals,
                         distance: { try distance($0, $1) }
                     )
                     await send(.analysisResponse(
-                        catFeaturePrint: catPrintResult,
+                        animalFeaturePrint: animalPrintResult,
                         featurePrint: scenePrintResult,
                         classification: classification,
                         suggestion: suggestion,
@@ -188,10 +188,10 @@ struct CaptureFeature {
                 state.placeName = placeName
                 return .none
 
-            case let .analysisResponse(catFeaturePrint, featurePrint, classification, suggestion, analysisFailed):
+            case let .analysisResponse(animalFeaturePrint, featurePrint, classification, suggestion, analysisFailed):
                 state.isAnalyzing = false
                 state.analysisFailed = analysisFailed
-                state.catFeaturePrintData = catFeaturePrint
+                state.animalFeaturePrintData = animalFeaturePrint
                 state.featurePrintData = featurePrint
                 state.classification = classification
 
@@ -208,7 +208,7 @@ struct CaptureFeature {
                 state.selectedCatalogueKind = classificationIsConfident
                     ? classification?.catalogueKind ?? state.catalogueKind
                     : state.catalogueKind
-                state.showNotACatWarning = state.selectedCatalogueKind != .cats
+                state.showCatalogueMismatchWarning = state.selectedCatalogueKind != .cats
 
                 // Job 2 — Matching: which specific entry is this? A suggestion is only relevant when
                 // it belongs to the catalogue we're routing to; otherwise start a new entry. Failing
@@ -216,21 +216,21 @@ struct CaptureFeature {
                 let suggestionIsForCurrentCatalogue = state.selectedCatalogueKind == state.catalogueKind
                 state.suggestion = suggestionIsForCurrentCatalogue ? suggestion : nil
                 // Default to the suggested item so the common case is a single tap to confirm.
-                state.selection = state.suggestion.map { .existingCat($0.catID) } ?? .newCat
+                state.selection = state.suggestion.map { .existingAnimal($0.animalID) } ?? .newAnimal
                 return .none
 
             case let .selectCatalogueKind(kind):
                 state.selectedCatalogueKind = kind
                 state.isRejected = false
                 state.suggestion = nil
-                state.selection = .newCat
+                state.selection = .newAnimal
                 return .none
 
             case let .rejectClassificationChanged(isRejected):
                 state.isRejected = isRejected
                 return .none
 
-            case let .selectCat(selection):
+            case let .selectAnimal(selection):
                 state.selection = selection
                 return .none
 
@@ -238,10 +238,10 @@ struct CaptureFeature {
                 guard state.canSave else { return .none }
                 let target: AddSightingRequest.Target
                 switch state.selection {
-                case let .existingCat(id):
+                case let .existingAnimal(id):
                     target = .existing(id)
-                case .newCat:
-                    target = .newCat(
+                case .newAnimal:
+                    target = .newAnimal(
                         name: state.draftName.trimmingCharacters(in: .whitespacesAndNewlines),
                         breed: state.draftBreed.trimmingCharacters(in: .whitespacesAndNewlines),
                         stats: state.draftStats
@@ -252,7 +252,7 @@ struct CaptureFeature {
                     coordinate: state.coordinate,
                     placeName: state.placeName,
                     notes: state.draftNotes.trimmingCharacters(in: .whitespacesAndNewlines),
-                    catFeaturePrintData: state.catFeaturePrintData,
+                    animalFeaturePrintData: state.animalFeaturePrintData,
                     featurePrintData: state.featurePrintData,
                     catalogueKind: state.selectedCatalogueKind,
                     target: target

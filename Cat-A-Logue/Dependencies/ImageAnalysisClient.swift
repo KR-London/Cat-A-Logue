@@ -11,12 +11,13 @@ enum ImageAnalysisError: Error, Equatable {
 }
 
 /// On-device image analysis used to (a) confirm a photo actually contains a cat and (b) produce and
-/// compare feature prints so photos of the same cat can be grouped.
+/// compare feature prints so photos of the same subject can be grouped.
 @DependencyClient
 struct ImageAnalysisClient: Sendable {
     /// Generates an archived `VNFeaturePrintObservation` for the whole image.
     var featurePrint: @Sendable (_ imageData: Data) async throws -> Data
-    /// Generates an archived `VNFeaturePrintObservation` for the detected cat crop.
+    /// Generates an archived `VNFeaturePrintObservation` for the detected cat crop, falling back to
+    /// the whole image when Vision doesn't localize a cat (e.g. bird/dog photos) — see `catCrop`.
     var catFeaturePrint: @Sendable (_ imageData: Data) async throws -> Data
     /// Visual distance between two archived feature prints. Smaller = more similar.
     var distance: @Sendable (_ lhs: Data, _ rhs: Data) throws -> Float
@@ -48,7 +49,7 @@ extension ImageAnalysisClient: DependencyKey {
             try catalogueClassification(in: imageData)
         },
         containsCat: { imageData in
-            try animalObservation(in: imageData, matching: .cats) != nil
+            try catObservation(in: imageData) != nil
         }
     )
 

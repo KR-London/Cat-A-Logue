@@ -11,8 +11,8 @@ extension UUID {
     }
 }
 
-/// Tests for the pure grouping logic that decides which cat a new photo belongs to.
-struct CatMatcherTests {
+/// Tests for the pure grouping logic that decides which animal a new photo belongs to.
+struct AnimalMatcherTests {
     /// Encodes a feature print as a single byte so distances are easy to reason about.
     private func fingerprint(_ value: UInt8) -> Data { Data([value]) }
 
@@ -21,13 +21,13 @@ struct CatMatcherTests {
         abs(Float(lhs.first ?? 0) - Float(rhs.first ?? 0)) / 10
     }
 
-    private func cat(_ id: Int, name: String = "Cat", sightings: [Sighting]) -> Cat {
-        Cat(id: .mock(id), name: name, sightings: IdentifiedArray(uniqueElements: sightings))
+    private func animal(_ id: Int, name: String = "Animal", sightings: [Sighting]) -> Animal {
+        Animal(id: .mock(id), name: name, sightings: IdentifiedArray(uniqueElements: sightings))
     }
 
     private func sighting(
         _ id: Int,
-        catPrint: UInt8,
+        animalPrint: UInt8,
         scenePrint: UInt8? = nil,
         coordinate: Coordinate? = nil
     ) -> Sighting {
@@ -36,71 +36,71 @@ struct CatMatcherTests {
             date: Date(timeIntervalSince1970: 0),
             photoFileName: "\(id).jpg",
             coordinate: coordinate,
-            catFeaturePrintData: fingerprint(catPrint),
+            animalFeaturePrintData: fingerprint(animalPrint),
             featurePrintData: scenePrint.map(fingerprint)
         )
     }
 
-    @Test func picksNearestCatSpecificMatch() {
-        let cats: IdentifiedArrayOf<Cat> = [
-            cat(1, sightings: [sighting(10, catPrint: 50)]),
-            cat(2, sightings: [sighting(20, catPrint: 80)]),
+    @Test func picksNearestAnimalSpecificMatch() {
+        let animals: IdentifiedArrayOf<Animal> = [
+            animal(1, sightings: [sighting(10, animalPrint: 50)]),
+            animal(2, sightings: [sighting(20, animalPrint: 80)]),
         ]
 
-        let result = CatMatcher().bestMatch(
-            candidateCatFeaturePrint: fingerprint(52),
+        let result = AnimalMatcher().bestMatch(
+            candidateAnimalFeaturePrint: fingerprint(52),
             candidateSceneFeaturePrint: nil,
             candidateCoordinate: nil,
-            cats: cats,
+            animals: animals,
             distance: distance
         )
 
-        #expect(result?.catID == .mock(1))
+        #expect(result?.animalID == .mock(1))
     }
 
-    @Test func returnsNilWhenCatSpecificSimilarityIsBelowThreshold() {
-        let cats: IdentifiedArrayOf<Cat> = [cat(1, sightings: [sighting(10, catPrint: 10)])]
+    @Test func returnsNilWhenAnimalSpecificSimilarityIsBelowThreshold() {
+        let animals: IdentifiedArrayOf<Animal> = [animal(1, sightings: [sighting(10, animalPrint: 10)])]
 
-        let result = CatMatcher(minimumCatSimilarity: 0.70).bestMatch(
-            candidateCatFeaturePrint: fingerprint(110),
+        let result = AnimalMatcher(minimumAnimalSimilarity: 0.70).bestMatch(
+            candidateAnimalFeaturePrint: fingerprint(110),
             candidateSceneFeaturePrint: fingerprint(90),
             candidateCoordinate: nil,
-            cats: cats,
+            animals: animals,
             distance: distance
         )
 
         #expect(result == nil)
     }
 
-    @Test func similarBackgroundCannotOverrideLowCatSimilarity() {
-        let cats: IdentifiedArrayOf<Cat> = [cat(1, sightings: [sighting(10, catPrint: 10, scenePrint: 90)])]
+    @Test func similarBackgroundCannotOverrideLowAnimalSimilarity() {
+        let animals: IdentifiedArrayOf<Animal> = [animal(1, sightings: [sighting(10, animalPrint: 10, scenePrint: 90)])]
 
-        let result = CatMatcher(minimumCatSimilarity: 0.70).bestMatch(
-            candidateCatFeaturePrint: fingerprint(110),
+        let result = AnimalMatcher(minimumAnimalSimilarity: 0.70).bestMatch(
+            candidateAnimalFeaturePrint: fingerprint(110),
             candidateSceneFeaturePrint: fingerprint(90),
             candidateCoordinate: nil,
-            cats: cats,
+            animals: animals,
             distance: distance
         )
 
         #expect(result == nil)
     }
 
-    @Test func backgroundLightlyRanksEligibleCatMatches() {
-        let cats: IdentifiedArrayOf<Cat> = [
-            cat(1, name: "Same Wall", sightings: [sighting(10, catPrint: 51, scenePrint: 50)]),
-            cat(2, name: "Different Wall", sightings: [sighting(20, catPrint: 51, scenePrint: 90)]),
+    @Test func backgroundLightlyRanksEligibleAnimalMatches() {
+        let animals: IdentifiedArrayOf<Animal> = [
+            animal(1, name: "Same Wall", sightings: [sighting(10, animalPrint: 51, scenePrint: 50)]),
+            animal(2, name: "Different Wall", sightings: [sighting(20, animalPrint: 51, scenePrint: 90)]),
         ]
 
-        let result = CatMatcher(minimumCatSimilarity: 0.70).bestMatch(
-            candidateCatFeaturePrint: fingerprint(50),
+        let result = AnimalMatcher(minimumAnimalSimilarity: 0.70).bestMatch(
+            candidateAnimalFeaturePrint: fingerprint(50),
             candidateSceneFeaturePrint: fingerprint(50),
             candidateCoordinate: nil,
-            cats: cats,
+            animals: animals,
             distance: distance
         )
 
-        #expect(result?.catID == .mock(1))
+        #expect(result?.animalID == .mock(1))
         #expect(result?.confidence ?? 0 >= 0.70)
     }
 
@@ -111,61 +111,61 @@ struct CatMatcherTests {
             photoFileName: "legacy.jpg",
             featurePrintData: fingerprint(50)
         )
-        let cats: IdentifiedArrayOf<Cat> = [cat(1, sightings: [legacySighting])]
+        let animals: IdentifiedArrayOf<Animal> = [animal(1, sightings: [legacySighting])]
 
-        let result = CatMatcher(minimumCatSimilarity: 0.70).bestMatch(
-            candidateCatFeaturePrint: fingerprint(20),
+        let result = AnimalMatcher(minimumAnimalSimilarity: 0.70).bestMatch(
+            candidateAnimalFeaturePrint: fingerprint(20),
             candidateSceneFeaturePrint: fingerprint(51),
             candidateCoordinate: nil,
-            cats: cats,
+            animals: animals,
             distance: distance
         )
 
-        #expect(result?.catID == .mock(1))
+        #expect(result?.animalID == .mock(1))
     }
 
     @Test func proximityExcludesAGeographicallyDistantLookalike() {
         let near = Coordinate(latitude: 51.5000, longitude: -0.1000)
         let far = Coordinate(latitude: 52.5000, longitude: -0.1000) // ~111 km away
-        let cats: IdentifiedArrayOf<Cat> = [
-            cat(1, name: "Far Twin", sightings: [sighting(10, catPrint: 50, coordinate: far)]),
-            cat(2, name: "Near Twin", sightings: [sighting(20, catPrint: 50, coordinate: near)]),
+        let animals: IdentifiedArrayOf<Animal> = [
+            animal(1, name: "Far Twin", sightings: [sighting(10, animalPrint: 50, coordinate: far)]),
+            animal(2, name: "Near Twin", sightings: [sighting(20, animalPrint: 50, coordinate: near)]),
         ]
 
-        let result = CatMatcher().bestMatch(
-            candidateCatFeaturePrint: fingerprint(50),
+        let result = AnimalMatcher().bestMatch(
+            candidateAnimalFeaturePrint: fingerprint(50),
             candidateSceneFeaturePrint: nil,
             candidateCoordinate: near,
-            cats: cats,
+            animals: animals,
             distance: distance
         )
 
-        #expect(result?.catID == .mock(2))
+        #expect(result?.animalID == .mock(2))
     }
 
     @Test func proximityIsIgnoredWhenCandidateHasNoLocation() {
         let far = Coordinate(latitude: 52.5, longitude: -0.1)
-        let cats: IdentifiedArrayOf<Cat> = [cat(1, sightings: [sighting(10, catPrint: 50, coordinate: far)])]
+        let animals: IdentifiedArrayOf<Animal> = [animal(1, sightings: [sighting(10, animalPrint: 50, coordinate: far)])]
 
-        let result = CatMatcher().bestMatch(
-            candidateCatFeaturePrint: fingerprint(50),
+        let result = AnimalMatcher().bestMatch(
+            candidateAnimalFeaturePrint: fingerprint(50),
             candidateSceneFeaturePrint: nil,
             candidateCoordinate: nil,
-            cats: cats,
+            animals: animals,
             distance: distance
         )
 
-        #expect(result?.catID == .mock(1))
+        #expect(result?.animalID == .mock(1))
     }
 
-    @Test func returnsNilWithoutACatFeaturePrint() {
-        let cats: IdentifiedArrayOf<Cat> = [cat(1, sightings: [sighting(10, catPrint: 50)])]
+    @Test func returnsNilWithoutAnAnimalFeaturePrint() {
+        let animals: IdentifiedArrayOf<Animal> = [animal(1, sightings: [sighting(10, animalPrint: 50)])]
 
-        let result = CatMatcher().bestMatch(
-            candidateCatFeaturePrint: nil,
+        let result = AnimalMatcher().bestMatch(
+            candidateAnimalFeaturePrint: nil,
             candidateSceneFeaturePrint: fingerprint(50),
             candidateCoordinate: nil,
-            cats: cats,
+            animals: animals,
             distance: distance
         )
 

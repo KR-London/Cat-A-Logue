@@ -11,8 +11,8 @@ import RevenueCat
 import RevenueCatUI
 #endif
 
-/// Root view: the catalogue grid, a toolbar button to add a cat (camera or library), the capture
-/// sheet, and navigation into per-cat detail screens.
+/// Root view: the catalogue grid, a toolbar button to add an animal (camera or library), the capture
+/// sheet, and navigation into per-animal detail screens.
 struct AppView: View {
     @Bindable var store: StoreOf<AppFeature>
 
@@ -30,13 +30,13 @@ struct AppView: View {
     var body: some View {
         NavigationStack(path: $store.scope(state: \.path, action: \.path)) {
             Group {
-                if store.cats.isEmpty && !store.isLoading {
+                if store.animals.isEmpty && !store.isLoading {
                     EmptyCatalogueView(catalogueKind: store.selectedCatalogueKind)
                 } else {
                     CatalogueGridView(
-                        cats: store.cats,
+                        animals: store.animals,
                         catalogueKind: store.selectedCatalogueKind,
-                        onDelete: { store.send(.deleteCat($0.id)) }
+                        onDelete: { store.send(.deleteAnimal($0.id)) }
                     )
                 }
             }
@@ -48,7 +48,7 @@ struct AppView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
-                        addCatTapped()
+                        addAnimalTapped()
                     } label: {
                         Label("Add \(store.selectedCatalogueKind.singularName)", systemImage: "camera.fill")
                     }
@@ -64,7 +64,7 @@ struct AppView: View {
         } destination: { store in
             switch store.case {
             case let .detail(detailStore):
-                CatDetailView(store: detailStore)
+                AnimalDetailView(store: detailStore)
             }
         }
         .task { await store.send(.task(selectedCatalogueKind)).finish() }
@@ -85,7 +85,6 @@ struct AppView: View {
         }
         .sheet(isPresented: $store.presentingPaywall.sending(\.paywallPresentationChanged)) {
             PaywallSheet(
-                onPurchased: { store.send(.entitlementUpdated(true)) },
                 onEntitlementChanged: { store.send(.entitlementUpdated($0)) }
             )
         }
@@ -147,7 +146,7 @@ struct AppView: View {
     }
 
     /// Offers camera + library on a device with a camera; goes straight to the library otherwise.
-    private func addCatTapped() {
+    private func addAnimalTapped() {
         #if os(iOS)
         if UIImagePickerController.isCameraAvailable {
             showSourceDialog = true
@@ -221,13 +220,16 @@ private struct SettingsView: View {
 /// The paywall sheet. Uses RevenueCatUI's remotely-configured paywall when the SDK is linked;
 /// otherwise shows a graceful placeholder so the app builds and the flow is testable.
 private struct PaywallSheet: View {
-    let onPurchased: () -> Void
     let onEntitlementChanged: (Bool) -> Void
 
     var body: some View {
         #if canImport(RevenueCatUI)
         PaywallView(displayCloseButton: true)
-            .onPurchaseCompleted { _ in onPurchased() }
+            .onPurchaseCompleted { info in
+                let active = info.entitlements.active[Plus.entitlement] != nil
+                assertEntitlementMatch(active, in: info)
+                onEntitlementChanged(active)
+            }
             .onRestoreCompleted { info in
                 onEntitlementChanged(info.entitlements.active[Plus.entitlement] != nil)
             }
@@ -235,6 +237,23 @@ private struct PaywallSheet: View {
         PaywallPlaceholderView()
         #endif
     }
+
+    #if canImport(RevenueCatUI)
+    /// In DEBUG, a completed purchase that doesn't surface ``Plus/entitlement`` almost always means the
+    /// identifier in ``Plus`` doesn't match the RevenueCat dashboard. Log the entitlements that *were*
+    /// active so the mismatch is obvious, then trip an assertion to surface it in development.
+    private func assertEntitlementMatch(_ active: Bool, in info: CustomerInfo) {
+        #if DEBUG
+        guard !active else { return }
+        let found = info.entitlements.active.keys.sorted().joined(separator: ", ")
+        assertionFailure(
+            "Purchase completed but entitlement \"\(Plus.entitlement)\" is not active. "
+            + "Active entitlements: [\(found.isEmpty ? "none" : found)]. "
+            + "Check that Plus.entitlement matches the RevenueCat dashboard identifier exactly."
+        )
+        #endif
+    }
+    #endif
 }
 
 #if !canImport(RevenueCatUI)

@@ -5,9 +5,9 @@ import ComposableArchitecture
 import UIKit
 #endif
 
-/// A Top-Trumps style card summarising one cat: cover photo, name, sighting count, and stat bars.
-struct CatCardView: View {
-    let cat: Cat
+/// A Top-Trumps style card summarising one animal: cover photo, name, sighting count, and stat bars.
+struct AnimalCardView: View {
+    let animal: Animal
     let catalogueKind: CatalogueKind
 
     /// A randomly chosen sighting photo used for the cover. Picked once when the card appears so it
@@ -29,17 +29,17 @@ struct CatCardView: View {
             Color.clear
                 .frame(maxWidth: .infinity)
                 .frame(height: Layout.imageHeight)
-                .overlay { SightingImage(fileName: displayedPhotoFileName ?? cat.coverPhotoFileName) }
+                .overlay { SightingImage(fileName: displayedPhotoFileName ?? animal.coverPhotoFileName) }
                 .clipped()
                 .overlay(alignment: .bottomLeading) { nameBanner }
                 .overlay(alignment: .topTrailing) { sightingCountBadge }
                 .onAppear {
                     if displayedPhotoFileName == nil {
-                        displayedPhotoFileName = cat.sightings.randomElement()?.photoFileName
+                        displayedPhotoFileName = animal.sightings.randomElement()?.photoFileName
                     }
                 }
 
-            StatBarsView(stats: cat.stats, catalogueKind: catalogueKind, compact: true)
+            StatBarsView(stats: animal.stats, catalogueKind: catalogueKind, compact: true)
                 .padding(Layout.contentPadding)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -55,21 +55,21 @@ struct CatCardView: View {
 
     private var nameBanner: some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(cat.name)
+            Text(animal.name)
                 .font(.headline)
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .truncationMode(.tail)
 
-            if !cat.breed.isEmpty {
-                Text(cat.breed)
+            if !animal.breed.isEmpty {
+                Text(animal.breed)
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.9))
                     .lineLimit(1)
                     .truncationMode(.tail)
             }
 
-            if let lastSeen = cat.lastSeen {
+            if let lastSeen = animal.lastSeen {
                 Text("Seen \(lastSeen.formatted(.relative(presentation: .named)))")
                     .font(.caption2)
                     .foregroundStyle(.white.opacity(0.85))
@@ -89,7 +89,7 @@ struct CatCardView: View {
     }
 
     private var sightingCountBadge: some View {
-        Label("\(cat.sightingCount)", systemImage: "camera.fill")
+        Label("\(animal.sightingCount)", systemImage: "camera.fill")
             .font(.caption2.bold())
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
@@ -120,17 +120,17 @@ private func landscapeCoverData() -> Data {
 }
 
 #Preview("Card – landscape cover") {
-    prepareDependencies { $0.catStore.loadImage = { _ in landscapeCoverData() } }
-    let cat = Cat(
+    prepareDependencies { $0.animalStore.loadImage = { _ in landscapeCoverData() } }
+    let animal = Animal(
         id: UUID(uuidString: "00000000-0000-0000-0000-0000000000AA")!,
         name: "Whiskers",
         breed: "Tabby",
-        stats: CatStats(cuteness: 9, shyness: 3, huntingSkill: 7, grumpiness: 4),
+        stats: AnimalStats(cuteness: 9, shyness: 3, huntingSkill: 7, grumpiness: 4),
         sightings: [
             Sighting(id: UUID(uuidString: "00000000-0000-0000-0001-0000000000AA")!, date: Date(), photoFileName: "cover.jpg")
         ]
     )
-    return CatCardView(cat: cat, catalogueKind: .cats)
+    return AnimalCardView(animal: animal, catalogueKind: .cats)
         .frame(width: 180)
         .padding()
         .background(Color(.systemGroupedBackground))

@@ -2,7 +2,7 @@ import ComposableArchitecture
 import SwiftUI
 
 /// The "new sighting" sheet: shows the captured photo, the app's match suggestion, and lets the
-/// user confirm an existing cat or create a new one before saving.
+/// user confirm an existing animal or create a new one before saving.
 struct CaptureView: View {
     @Bindable var store: StoreOf<CaptureFeature>
 
@@ -14,10 +14,10 @@ struct CaptureView: View {
                     analyzingSection
                 } else {
                     classificationSection
-                    if store.showNotACatWarning { notACatSection }
+                    if store.showCatalogueMismatchWarning { catalogueMismatchSection }
                     if !store.isRejected { matchSection }
                     if !store.isRejected {
-                        if store.selection == .newCat { newCatSection }
+                        if store.selection == .newAnimal { newAnimalSection }
                         notesSection
                     }
                 }
@@ -44,7 +44,7 @@ struct CaptureView: View {
 
     private var photoSection: some View {
         Section {
-            if let image = Image(catPhotoData: store.imageData) {
+            if let image = Image(animalPhotoData: store.imageData) {
                 image
                     .resizable()
                     .scaledToFill()
@@ -67,7 +67,7 @@ struct CaptureView: View {
         }
     }
 
-    private var notACatSection: some View {
+    private var catalogueMismatchSection: some View {
         Section {
             Label("This looks like a \(store.selectedCatalogueKind.singularName), so it will be saved to \(store.selectedCatalogueKind.title).", systemImage: "arrow.triangle.branch")
                 .foregroundStyle(.orange)
@@ -109,33 +109,33 @@ struct CaptureView: View {
     @ViewBuilder
     private var matchSection: some View {
         Section("Which \(store.selectedCatalogueKind.singularName) is this?") {
-            if let suggested = store.suggestedCat, let suggestion = store.suggestion {
+            if let suggested = store.suggestedAnimal, let suggestion = store.suggestion {
                 Text("Looks like \(suggested.name) — \(Int(suggestion.confidence * 100))% match")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             }
 
-            ForEach(store.cats) { cat in
+            ForEach(store.animals) { animal in
                 selectionRow(
-                    title: cat.name,
-                    subtitle: cat.id == store.suggestion?.catID ? "Suggested" : nil,
-                    isSelected: store.selection == .existingCat(cat.id)
+                    title: animal.name,
+                    subtitle: animal.id == store.suggestion?.animalID ? "Suggested" : nil,
+                    isSelected: store.selection == .existingAnimal(animal.id)
                 ) {
-                    store.send(.selectCat(.existingCat(cat.id)))
+                    store.send(.selectAnimal(.existingAnimal(animal.id)))
                 }
             }
 
             selectionRow(
                 title: "New \(store.selectedCatalogueKind.singularName)",
                 subtitle: "Add this as a \(store.selectedCatalogueKind.singularName) you haven't catalogued yet",
-                isSelected: store.selection == .newCat
+                isSelected: store.selection == .newAnimal
             ) {
-                store.send(.selectCat(.newCat))
+                store.send(.selectAnimal(.newAnimal))
             }
         }
     }
 
-    private var newCatSection: some View {
+    private var newAnimalSection: some View {
         Section("New \(store.selectedCatalogueKind.singularName) details") {
             TextField("Name (e.g. Whiskers)", text: $store.draftName)
             TextField("Breed (optional)", text: $store.draftBreed)

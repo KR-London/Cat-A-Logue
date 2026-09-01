@@ -1,15 +1,15 @@
 import ComposableArchitecture
 import Foundation
 
-/// Detail screen for a single cat: edit its name/stats and review or delete individual sightings.
+/// Detail screen for a single animal: edit its name/stats and review or delete individual sightings.
 /// Edits are reported to the parent via `delegate` so the catalogue can persist them.
 @Reducer
-struct CatDetailFeature {
+struct AnimalDetailFeature {
     @ObservableState
     struct State: Equatable, Identifiable {
-        var cat: Cat
+        var animal: Animal
         var catalogueKind: CatalogueKind = .cats
-        var id: Cat.ID { cat.id }
+        var id: Animal.ID { animal.id }
     }
 
     enum Action: BindableAction {
@@ -19,7 +19,7 @@ struct CatDetailFeature {
         case delegate(Delegate)
 
         enum Delegate: Equatable {
-            case catUpdated(Cat)
+            case animalUpdated(Animal)
         }
     }
 
@@ -29,16 +29,16 @@ struct CatDetailFeature {
             switch action {
             case .binding:
                 // Name/stat edits flow through bindings; report the new value upward to persist.
-                return .send(.delegate(.catUpdated(state.cat)))
+                return .send(.delegate(.animalUpdated(state.animal)))
 
             case let .deleteSightingButtonTapped(id):
-                state.cat.sightings.remove(id: id)
-                return .send(.delegate(.catUpdated(state.cat)))
+                state.animal.sightings.remove(id: id)
+                return .send(.delegate(.animalUpdated(state.animal)))
 
             case let .setSightingPlaceName(id, name):
                 let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-                state.cat.sightings[id: id]?.placeName = trimmed.isEmpty ? nil : trimmed
-                return .send(.delegate(.catUpdated(state.cat)))
+                state.animal.sightings[id: id]?.placeName = trimmed.isEmpty ? nil : trimmed
+                return .send(.delegate(.animalUpdated(state.animal)))
 
             case .delegate:
                 return .none

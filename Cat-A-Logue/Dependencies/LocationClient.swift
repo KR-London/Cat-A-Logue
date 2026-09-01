@@ -3,7 +3,7 @@ import CoreLocation
 import Foundation
 import MapKit
 
-/// Provides a one-shot current location used to record where a cat was photographed.
+/// Provides a one-shot current location used to record where an animal was photographed.
 @DependencyClient
 struct LocationClient: Sendable {
     /// The device's current coordinate, or `nil` if it is unavailable or permission is denied.

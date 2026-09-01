@@ -8,40 +8,40 @@ import Testing
 struct AppFeatureTests {
     private let fixedDate = Date(timeIntervalSince1970: 1_000)
 
-    @Test func loadsCatsOnTask() async {
-        let stored = Cat(id: .mock(5), name: "Simba")
+    @Test func loadsAnimalsOnTask() async {
+        let stored = Animal(id: .mock(5), name: "Simba")
 
-        let state = await AppFeatureTestSupport.loadCatsOnTask(stored: [stored])
+        let state = await AppFeatureTestSupport.loadAnimalsOnTask(stored: [stored])
 
         #expect(state.isLoading == false)
-        #expect(state.cats == [stored])
+        #expect(state.animals == [stored])
         #expect(state.freeEntriesUsed == 0)
     }
 
     @Test func hydratesFreeEntriesUsedOnTask() async {
-        let state = await AppFeatureTestSupport.loadCatsOnTask(stored: [], entryCount: 4)
+        let state = await AppFeatureTestSupport.loadAnimalsOnTask(stored: [], entryCount: 4)
 
         #expect(state.isLoading == false)
-        #expect(state.cats.isEmpty)
+        #expect(state.animals.isEmpty)
         #expect(state.freeEntriesUsed == 4)
     }
 
-    @Test func capturingAPhotoForANewCatInsertsAndPersistsIt() async {
+    @Test func capturingAPhotoForANewAnimalInsertsAndPersistsIt() async {
         let request = CaptureFeature.AddSightingRequest(
             imageData: Data([1]),
             coordinate: nil,
             notes: "Sat on the garden wall",
-            catFeaturePrintData: nil,
+            animalFeaturePrintData: nil,
             featurePrintData: nil,
             catalogueKind: .cats,
-            target: .newCat(name: "Milo", breed: "Tabby", stats: CatStats())
+            target: .newAnimal(name: "Milo", breed: "Tabby", stats: AnimalStats())
         )
 
-        let expected = Cat(
+        let expected = Animal(
             id: .mock(1),
             name: "Milo",
             breed: "Tabby",
-            stats: CatStats(),
+            stats: AnimalStats(),
             sightings: [
                 Sighting(
                     id: .mock(0),
@@ -52,25 +52,25 @@ struct AppFeatureTests {
             ]
         )
 
-        let result = await AppFeatureTestSupport.addNewCatSighting(
+        let result = await AppFeatureTestSupport.addNewAnimalSighting(
             request: request,
             fixedDate: fixedDate
         )
 
         #expect(result.state.capture == nil)
         #expect(result.state.freeEntriesUsed == 1)
-        #expect(result.state.cats == [expected])
-        #expect(result.savedCats == [expected])
+        #expect(result.state.animals == [expected])
+        #expect(result.savedAnimals == [expected])
         #expect(result.savedEntryCount == 1)
     }
 
-    @Test func capturingAPhotoForAnExistingCatAppendsASighting() async {
-        let existing = Cat(id: .mock(9), name: "Cleo")
+    @Test func capturingAPhotoForAnExistingAnimalAppendsASighting() async {
+        let existing = Animal(id: .mock(9), name: "Cleo")
         let request = CaptureFeature.AddSightingRequest(
             imageData: Data([1]),
             coordinate: nil,
             notes: "",
-            catFeaturePrintData: nil,
+            animalFeaturePrintData: nil,
             featurePrintData: nil,
             catalogueKind: .cats,
             target: .existing(existing.id)
@@ -81,7 +81,7 @@ struct AppFeatureTests {
             Sighting(id: .mock(0), date: fixedDate, photoFileName: "photo.jpg")
         )
 
-        let state = await AppFeatureTestSupport.addExistingCatSighting(
+        let state = await AppFeatureTestSupport.addExistingAnimalSighting(
             existing: existing,
             request: request,
             fixedDate: fixedDate
@@ -89,7 +89,7 @@ struct AppFeatureTests {
 
         #expect(state.capture == nil)
         #expect(state.freeEntriesUsed == 1)
-        #expect(state.cats == [expected])
+        #expect(state.animals == [expected])
     }
 
     @Test func freeUserAtTheEntryLimitSeesPaywallInsteadOfCapture() {
@@ -106,7 +106,7 @@ struct AppFeatureTests {
         #expect(state.isPremium)
         #expect(state.pendingCapture == nil)
         #expect(state.presentingPaywall == false)
-        #expect(state.capture == CaptureFeature.State(imageData: Data([1]), cats: [], catalogueKind: .cats, matchThreshold: 0.70))
+        #expect(state.capture == CaptureFeature.State(imageData: Data([1]), animals: [], catalogueKind: .cats, matchThreshold: 0.70))
     }
 
     @Test func purchasingUnlocksAndReplaysTheHeldCapture() {
@@ -115,6 +115,6 @@ struct AppFeatureTests {
         #expect(state.isPremium)
         #expect(state.presentingPaywall == false)
         #expect(state.pendingCapture == nil)
-        #expect(state.capture == CaptureFeature.State(imageData: Data([7]), cats: [], catalogueKind: .cats, matchThreshold: 0.70))
+        #expect(state.capture == CaptureFeature.State(imageData: Data([7]), animals: [], catalogueKind: .cats, matchThreshold: 0.70))
     }
 }
