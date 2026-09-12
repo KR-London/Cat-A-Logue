@@ -4,6 +4,7 @@ import SwiftUI
 /// Detail screen for one animal: editable name/stats plus every sighting photographed of it.
 struct AnimalDetailView: View {
     @Bindable var store: StoreOf<AnimalDetailFeature>
+    @Environment(\.dismiss) private var dismiss
 
     /// The sighting a pending long-press deletion refers to; drives the confirmation dialog.
     @State private var sightingPendingDeletion: Sighting?
@@ -12,55 +13,69 @@ struct AnimalDetailView: View {
     @AppStorage("showSightingLocation") private var showSightingLocation = true
 
     var body: some View {
-        Form {
-            Section {
-                SightingImage(fileName: store.animal.coverPhotoFileName)
-                    .frame(height: 220)
-                    .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
-            }
+        VStack(spacing: 0) {
+            detailHeader
 
-            Section("Profile") {
-                TextField("Name", text: $store.animal.name)
-                TextField("Breed", text: $store.animal.breed)
-            }
+            Form {
+                Section {
+                    SightingImage(fileName: store.animal.coverPhotoFileName)
+                        .frame(height: 220)
+                        .frame(maxWidth: .infinity)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
 
-            Section("Stats") {
-                StatEditorView(stats: $store.animal.stats, catalogueKind: store.catalogueKind)
-                    .padding(.vertical, 4)
-            }
+                Section {
+                    TextField("Name", text: $store.animal.name)
+                    TextField("Breed", text: $store.animal.breed)
+                } header: {
+                    Text("Profile")
+                        .font(.catalogueHeadline)
+                }
 
-            Section("Sightings (\(store.animal.sightingCount))") {
-                ForEach(store.animal.sightingsByRecency) { sighting in
-                    SightingRow(
-                        sighting: sighting,
-                        showLocation: showSightingLocation,
-                        placeName: Binding(
-                            get: { sighting.placeName ?? "" },
-                            set: { store.send(.setSightingPlaceName(sighting.id, $0)) }
+                Section {
+                    StatEditorView(stats: $store.animal.stats, catalogueKind: store.catalogueKind)
+                        .padding(.vertical, 4)
+                } header: {
+                    Text("Stats")
+                        .font(.catalogueHeadline)
+                }
+
+                Section {
+                    ForEach(store.animal.sightingsByRecency) { sighting in
+                        SightingRow(
+                            sighting: sighting,
+                            showLocation: showSightingLocation,
+                            placeName: Binding(
+                                get: { sighting.placeName ?? "" },
+                                set: { store.send(.setSightingPlaceName(sighting.id, $0)) }
+                            )
                         )
-                    )
-                    .contentShape(Rectangle())
-                    .onLongPressGesture { sightingPendingDeletion = sighting }
-                    .swipeActions {
-                        Button(role: .destructive) {
-                            store.send(.deleteSightingButtonTapped(sighting.id))
-                        } label: {
-                            Label("Delete", systemImage: "trash")
+                        .contentShape(Rectangle())
+                        .onLongPressGesture { sightingPendingDeletion = sighting }
+                        .swipeActions {
+                            Button(role: .destructive) {
+                                store.send(.deleteSightingButtonTapped(sighting.id))
+                            } label: {
+                                Label("Delete", systemImage: "trash")
+                            }
                         }
                     }
+                } header: {
+                    Text("Sightings (\(store.animal.sightingCount))")
+                        .font(.catalogueHeadline)
                 }
             }
+            .scrollContentBackground(.hidden)
+            .listRowBackground(Theme.surface)
         }
-        .scrollContentBackground(.hidden)
         .background(Theme.background)
-        .listRowBackground(Theme.surface)
-        .navigationTitle(store.animal.name)
+        .navigationTitle("")
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
         #endif
+        .font(.catalogueBody)
         .confirmationDialog(
             "Delete this sighting?",
             isPresented: Binding(
@@ -78,6 +93,34 @@ struct AnimalDetailView: View {
             Text("This removes the sighting from \(sighting.date.formatted(date: .abbreviated, time: .shortened)). This can't be undone.")
         }
     }
+
+    private var detailHeader: some View {
+        HStack(spacing: 12) {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "chevron.left")
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(Theme.primaryText)
+                    .frame(width: 44, height: 44)
+                    .background(.regularMaterial, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Back")
+
+            Text(store.animal.name)
+                .font(.catalogueHeadline)
+                .foregroundStyle(Theme.primaryText)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity)
+
+            Color.clear
+                .frame(width: 44, height: 44)
+        }
+        .padding(.horizontal, 18)
+        .padding(.top, 12)
+        .padding(.bottom, 14)
+    }
 }
 
 /// A single sighting row: thumbnail, date, notes, and an editable, friendly place name.
@@ -94,10 +137,10 @@ private struct SightingRow: View {
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(sighting.date.formatted(date: .abbreviated, time: .shortened))
-                    .font(.subheadline)
+                    .font(.catalogueSubheadline)
                 if !sighting.notes.isEmpty {
                     Text(sighting.notes)
-                        .font(.caption)
+                        .font(.catalogueCaption)
                         .foregroundStyle(.secondary)
                 }
                 if showLocation {
@@ -113,7 +156,7 @@ private struct SightingRow: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             TextField("Add a place name", text: $placeName)
-                .font(.caption)
+                .font(.catalogueCaption)
                 .textFieldStyle(.plain)
         }
     }

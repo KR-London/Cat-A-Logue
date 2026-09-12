@@ -8,6 +8,9 @@
 
 /* Begin PBXBuildFile section */
 		68421D37302A59C600194E03 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 68421D36302A59C600194E03 /* SnapshotTesting */; };
+		6851CA733055BEFA0076BDF9 /* Catalogue-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6851CA723055BEFA0076BDF9 /* Catalogue-Regular.ttf */; };
+		6851CA743055BEFA0076BDF9 /* Catalogue-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6851CA723055BEFA0076BDF9 /* Catalogue-Regular.ttf */; };
+		6851CA753055BEFA0076BDF9 /* Catalogue-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6851CA723055BEFA0076BDF9 /* Catalogue-Regular.ttf */; };
 		68B72BD43028A26600613BDC /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72BD33028A26600613BDC /* ComposableArchitecture */; };
 		68B72BD63028A26D00613BDC /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72BD53028A26D00613BDC /* ComposableArchitecture */; };
 		68B72C013028F8AA00613BDC /* ReceiptParser in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72C003028F8AA00613BDC /* ReceiptParser */; };
@@ -34,6 +37,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		6851CA723055BEFA0076BDF9 /* Catalogue-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Catalogue-Regular.ttf"; sourceTree = "<group>"; };
 		686BDA082F9E416D00B19735 /* Cat-A-Logue.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Cat-A-Logue.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		686BDA192F9E416E00B19735 /* Cat-A-LogueTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Cat-A-LogueTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		686BDA232F9E416E00B19735 /* Cat-A-LogueUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "Cat-A-LogueUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -110,6 +114,7 @@
 				686BDA262F9E416E00B19735 /* Cat-A-LogueUITests */,
 				68B72BD23028A26600613BDC /* Frameworks */,
 				686BDA092F9E416D00B19735 /* Products */,
+				6851CA723055BEFA0076BDF9 /* Catalogue-Regular.ttf */,
 			);
 			sourceTree = "<group>";
 		};
@@ -262,6 +267,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6851CA743055BEFA0076BDF9 /* Catalogue-Regular.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -269,6 +275,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6851CA733055BEFA0076BDF9 /* Catalogue-Regular.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -276,6 +283,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				6851CA753055BEFA0076BDF9 /* Catalogue-Regular.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

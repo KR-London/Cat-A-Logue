@@ -57,14 +57,14 @@ struct AnimalCardView: View {
     private var nameBanner: some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(animal.name)
-                .font(.headline)
+                .font(.catalogueHeadline)
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .truncationMode(.tail)
 
             if !animal.breed.isEmpty {
                 Text(animal.breed)
-                    .font(.caption)
+                    .font(.catalogueCaption)
                     .foregroundStyle(.white.opacity(0.9))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -72,7 +72,7 @@ struct AnimalCardView: View {
 
             if let lastSeen = animal.lastSeen {
                 Text("Seen \(lastSeen.formatted(.relative(presentation: .named)))")
-                    .font(.caption2)
+                    .font(.catalogueCaption2)
                     .foregroundStyle(.white.opacity(0.85))
                     .lineLimit(1)
                     .truncationMode(.tail)
@@ -91,7 +91,7 @@ struct AnimalCardView: View {
 
     private var sightingCountBadge: some View {
         Label("\(animal.sightingCount)", systemImage: "camera.fill")
-            .font(.caption2.bold())
+            .font(.catalogueCaption2.bold())
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
             .background(.thinMaterial, in: Capsule())
@@ -138,4 +138,3 @@ struct AnimalCardView: View {
 //        .background(Color(.systemGroupedBackground))
 //}
 #endif
-

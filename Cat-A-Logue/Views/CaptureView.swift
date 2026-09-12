@@ -25,21 +25,36 @@ struct CaptureView: View {
             .scrollContentBackground(.hidden)
             .background(Theme.background)
             .listRowBackground(Theme.surface)
-            .navigationTitle("New Sighting")
+            .navigationTitle("")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("New Sighting")
+                        .font(.catalogueHeadline)
+                }
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { store.send(.cancelButtonTapped) }
+                    Button {
+                        store.send(.cancelButtonTapped)
+                    } label: {
+                        Text("Cancel")
+                            .font(.catalogueHeadline)
+                    }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { store.send(.saveButtonTapped) }
+                    Button {
+                        store.send(.saveButtonTapped)
+                    } label: {
+                        Text("Save")
+                            .font(.catalogueHeadline)
+                    }
                         .disabled(!store.canSave)
                 }
             }
             .task { await store.send(.task).finish() }
         }
+        .font(.catalogueBody)
     }
 
     private var photoSection: some View {
@@ -71,23 +86,23 @@ struct CaptureView: View {
         Section {
             Label("This looks like a \(store.selectedCatalogueKind.singularName), so it will be saved to \(store.selectedCatalogueKind.title).", systemImage: "arrow.triangle.branch")
                 .foregroundStyle(.orange)
-                .font(.footnote)
+                .font(.catalogueFootnote)
         }
     }
 
     private var classificationSection: some View {
-        Section("Catalogue") {
+        Section {
             if let classification = store.classification {
                 Text("Best guess: \(classification.catalogueKind.singularName) — \(classification.confidence.formatted(.percent.precision(.fractionLength(0)))) confidence")
-                    .font(.footnote)
+                    .font(.catalogueFootnote)
                     .foregroundStyle(.secondary)
             } else if store.analysisFailed {
                 Label("Couldn't analyse this photo on this device. Pick a catalogue below and add it manually.", systemImage: "exclamationmark.triangle")
-                    .font(.footnote)
+                    .font(.catalogueFootnote)
                     .foregroundStyle(.secondary)
             } else {
                 Text("No confident animal match")
-                    .font(.footnote)
+                    .font(.catalogueFootnote)
                     .foregroundStyle(.secondary)
             }
 
@@ -103,16 +118,19 @@ struct CaptureView: View {
             } else {
                 Text(store.selectedCatalogueKind.title)
             }
+        } header: {
+            Text("Catalogue")
+                .font(.catalogueHeadline)
         }
     }
 
     @ViewBuilder
     private var matchSection: some View {
-        Section("Which \(store.selectedCatalogueKind.singularName) is this?") {
+        Section {
             if store.canMatchExistingAnimals {
                 if let suggested = store.suggestedAnimal, let suggestion = store.suggestion {
                     Text("Looks like \(suggested.name) — \(Int(suggestion.confidence * 100))% match")
-                        .font(.footnote)
+                        .font(.catalogueFootnote)
                         .foregroundStyle(.secondary)
                 }
 
@@ -134,22 +152,31 @@ struct CaptureView: View {
             ) {
                 store.send(.selectAnimal(.newAnimal))
             }
+        } header: {
+            Text("Which \(store.selectedCatalogueKind.singularName) is this?")
+                .font(.catalogueHeadline)
         }
     }
 
     private var newAnimalSection: some View {
-        Section("New \(store.selectedCatalogueKind.singularName) details") {
+        Section {
             TextField("Name (e.g. Whiskers)", text: $store.draftName)
             TextField("Breed (optional)", text: $store.draftBreed)
             StatEditorView(stats: $store.draftStats, catalogueKind: store.selectedCatalogueKind)
                 .padding(.vertical, 4)
+        } header: {
+            Text("New \(store.selectedCatalogueKind.singularName) details")
+                .font(.catalogueHeadline)
         }
     }
 
     private var notesSection: some View {
-        Section("Notes") {
+        Section {
             TextEditor(text: $store.draftNotes)
                 .frame(minHeight: 90)
+        } header: {
+            Text("Notes")
+                .font(.catalogueHeadline)
         }
     }
 
@@ -164,7 +191,7 @@ struct CaptureView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).foregroundStyle(.primary)
                     if let subtitle {
-                        Text(subtitle).font(.caption).foregroundStyle(.secondary)
+                        Text(subtitle).font(.catalogueCaption).foregroundStyle(.secondary)
                     }
                 }
                 Spacer()

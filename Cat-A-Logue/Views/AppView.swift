@@ -29,19 +29,34 @@ struct AppView: View {
 
     var body: some View {
         NavigationStack(path: $store.scope(state: \.path, action: \.path)) {
-            Group {
-                if store.animals.isEmpty && !store.isLoading {
-                    EmptyCatalogueView(catalogueKind: store.selectedCatalogueKind)
-                } else {
-                    CatalogueGridView(
-                        animals: store.animals,
-                        catalogueKind: store.selectedCatalogueKind,
-                        onDelete: { store.send(.deleteAnimal($0.id)) }
-                    )
+            VStack(alignment: .leading, spacing: 0) {
+                Text(store.selectedCatalogueKind.title)
+                    .font(.catalogueLargeTitle)
+                    .foregroundStyle(Theme.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 24)
+                    .padding(.bottom, 12)
+
+                Group {
+                    if store.animals.isEmpty && !store.isLoading {
+                        EmptyCatalogueView(catalogueKind: store.selectedCatalogueKind)
+                    } else {
+                        CatalogueGridView(
+                            animals: store.animals,
+                            catalogueKind: store.selectedCatalogueKind,
+                            onDelete: { store.send(.deleteAnimal($0.id)) }
+                        )
+                    }
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .background(Theme.background)
-            .navigationTitle(store.selectedCatalogueKind.title)
+            .navigationTitle("")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     catalogueMenu
@@ -67,6 +82,7 @@ struct AppView: View {
                 AnimalDetailView(store: detailStore)
             }
         }
+        .font(.catalogueBody)
         .task { await store.send(.task(selectedCatalogueKind)).finish() }
         .sheet(item: $store.scope(state: \.capture, action: \.capture)) { captureStore in
             CaptureView(store: captureStore)
@@ -178,8 +194,18 @@ private struct SettingsView: View {
                         Label("Cat-A-Logue Plus unlocked", systemImage: "checkmark.seal.fill")
                             .foregroundStyle(.green)
                     } else {
-                        Button("Unlock Cat-A-Logue Plus") { onUnlock() }
-                        Button("Restore Purchases") { onRestore() }
+                        Button {
+                            onUnlock()
+                        } label: {
+                            Text("Unlock Cat-A-Logue Plus")
+                                .font(.catalogueBody)
+                        }
+                        Button {
+                            onRestore()
+                        } label: {
+                            Text("Restore Purchases")
+                                .font(.catalogueBody)
+                        }
                     }
                 } header: {
                     Text("Cat-A-Logue Plus")
@@ -187,7 +213,7 @@ private struct SettingsView: View {
                     Text("Add unlimited sightings across every catalogue with a one-time purchase.")
                 }
 
-                Section("Matching") {
+                Section {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             Text("Similarity threshold")
@@ -197,6 +223,9 @@ private struct SettingsView: View {
                         }
                         Slider(value: $matchingThreshold, in: 0.3...0.95, step: 0.05)
                     }
+                } header: {
+                    Text("Matching")
+                        .font(.catalogueHeadline)
                 }
 
                 Section {
@@ -207,16 +236,26 @@ private struct SettingsView: View {
                     Text("Show or hide the location name on each sighting.")
                 }
             }
-            .navigationTitle("Settings")
+            .navigationTitle("")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Settings")
+                        .font(.catalogueHeadline)
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text("Done")
+                            .font(.catalogueHeadline)
+                    }
                 }
             }
         }
+        .font(.catalogueBody)
     }
 }
 
@@ -271,18 +310,23 @@ private struct PaywallPlaceholderView: View {
                     .font(.system(size: 56))
                     .foregroundStyle(.tint)
                 Text("Cat-A-Logue Plus")
-                    .font(.title.bold())
+                    .font(.catalogueTitle)
                 Text("Unlock unlimited sightings across every catalogue with a one-time purchase.")
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.secondary)
                 Text("Add the RevenueCat package to enable purchasing.")
-                    .font(.footnote)
+                    .font(.catalogueFootnote)
                     .foregroundStyle(.secondary)
             }
             .padding()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Close") { dismiss() }
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text("Close")
+                            .font(.catalogueHeadline)
+                    }
                 }
             }
         }

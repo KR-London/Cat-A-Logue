@@ -40,7 +40,7 @@ private struct StatBar: View {
 
             if !compact {
                 Text(attribute.title(for: catalogueKind))
-                    .font(.footnote)
+                    .font(.catalogueFootnote)
                     .frame(width: 96, alignment: .leading)
             }
 
@@ -76,7 +76,7 @@ struct StatEditorView: View {
                             attribute.title(for: catalogueKind),
                             systemImage: attribute.symbolName(for: catalogueKind)
                         )
-                        .font(.subheadline)
+                        .font(.catalogueSubheadline)
                         Spacer()
                         Text("\(stats[attribute])")
                             .font(.subheadline.monospacedDigit())

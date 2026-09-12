@@ -50,6 +50,23 @@ enum Theme {
     static var statTrack: Color { active.statTrack }
 }
 
+extension Font {
+    private static let catalogueFontName = "Catalogue-Regular"
+
+    static func catalogue(size: CGFloat, relativeTo textStyle: Font.TextStyle = .body) -> Font {
+        .custom(catalogueFontName, size: size, relativeTo: textStyle)
+    }
+
+    static var catalogueLargeTitle: Font { .catalogue(size: 42, relativeTo: .largeTitle) }
+    static var catalogueBody: Font { .catalogue(size: 17, relativeTo: .body) }
+    static var catalogueTitle: Font { .catalogue(size: 28, relativeTo: .title) }
+    static var catalogueHeadline: Font { .catalogue(size: 17, relativeTo: .headline) }
+    static var catalogueSubheadline: Font { .catalogue(size: 15, relativeTo: .subheadline) }
+    static var catalogueFootnote: Font { .catalogue(size: 13, relativeTo: .footnote) }
+    static var catalogueCaption: Font { .catalogue(size: 12, relativeTo: .caption) }
+    static var catalogueCaption2: Font { .catalogue(size: 11, relativeTo: .caption2) }
+}
+
 #if DEBUG
 /// A single labelled swatch, used by the theme preview.
 private struct ThemeSwatch: View {
