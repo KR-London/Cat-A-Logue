@@ -64,6 +64,13 @@ struct CaptureFeature {
             return animals[id: suggestion.animalID]
         }
 
+        /// The loaded `animals` only belong to `catalogueKind` (the catalogue being browsed when the
+        /// photo was taken). When the photo is routed to a different catalogue, those entries are the
+        /// wrong species and can't be match targets — only a new entry is offered.
+        var canMatchExistingAnimals: Bool {
+            selectedCatalogueKind == catalogueKind
+        }
+
         /// A save is valid when the sighting is accepted and either attaches to an existing animal or a new animal has a non-blank name.
         var canSave: Bool {
             guard !isRejected else { return false }

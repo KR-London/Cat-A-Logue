@@ -5,6 +5,7 @@ import ComposableArchitecture
 import UIKit
 #endif
 
+@MainActor
 /// A Top-Trumps style card summarising one animal: cover photo, name, sighting count, and stat bars.
 struct AnimalCardView: View {
     let animal: Animal
@@ -99,40 +100,42 @@ struct AnimalCardView: View {
 }
 
 #if DEBUG
-/// Renders a wide (16:9) reference photo so the cover's aspect-fill/crop can be eyeballed.
-private func landscapeCoverData() -> Data {
-    let size = CGSize(width: 1600, height: 900)
-    let renderer = UIGraphicsImageRenderer(size: size)
-    let image = renderer.image { context in
-        let cg = context.cgContext
-        UIColor.systemTeal.setFill()
-        cg.fill(CGRect(origin: .zero, size: size))
-        UIColor.white.withAlphaComponent(0.8).setStroke()
-        cg.setLineWidth(24)
-        cg.stroke(CGRect(origin: .zero, size: size).insetBy(dx: 40, dy: 40))
-        cg.move(to: .zero)
-        cg.addLine(to: CGPoint(x: 1600, y: 900))
-        cg.move(to: CGPoint(x: 1600, y: 0))
-        cg.addLine(to: CGPoint(x: 0, y: 900))
-        cg.strokePath()
-    }
-    return image.jpegData(compressionQuality: 0.9) ?? Data()
-}
+//@MainActor
+///// Renders a wide (16:9) reference photo so the cover's aspect-fill/crop can be eyeballed.
+//private func landscapeCoverData() -> Data {
+//    let size = CGSize(width: 1600, height: 900)
+//    let renderer = UIGraphicsImageRenderer(size: size)
+//    let image = renderer.image { context in
+//        let cg = context.cgContext
+//        UIColor.systemTeal.setFill()
+//        cg.fill(CGRect(origin: .zero, size: size))
+//        UIColor.white.withAlphaComponent(0.8).setStroke()
+//        cg.setLineWidth(24)
+//        cg.stroke(CGRect(origin: .zero, size: size).insetBy(dx: 40, dy: 40))
+//        cg.move(to: .zero)
+//        cg.addLine(to: CGPoint(x: 1600, y: 900))
+//        cg.move(to: CGPoint(x: 1600, y: 0))
+//        cg.addLine(to: CGPoint(x: 0, y: 900))
+//        cg.strokePath()
+//    }
+//    return image.jpegData(compressionQuality: 0.9) ?? Data()
+//}
 
-#Preview("Card – landscape cover") {
-    prepareDependencies { $0.animalStore.loadImage = { _ in landscapeCoverData() } }
-    let animal = Animal(
-        id: UUID(uuidString: "00000000-0000-0000-0000-0000000000AA")!,
-        name: "Whiskers",
-        breed: "Tabby",
-        stats: AnimalStats(cuteness: 9, shyness: 3, huntingSkill: 7, grumpiness: 4),
-        sightings: [
-            Sighting(id: UUID(uuidString: "00000000-0000-0000-0001-0000000000AA")!, date: Date(), photoFileName: "cover.jpg")
-        ]
-    )
-    return AnimalCardView(animal: animal, catalogueKind: .cats)
-        .frame(width: 180)
-        .padding()
-        .background(Color(.systemGroupedBackground))
-}
+//#Preview("Card – landscape cover") {
+//    prepareDependencies { $0.animalStore.loadImage = { _ in landscapeCoverData() } }
+//    let animal = Animal(
+//        id: UUID(uuidString: "00000000-0000-0000-0000-0000000000AA")!,
+//        name: "Whiskers",
+//        breed: "Tabby",
+//        stats: AnimalStats(cuteness: 9, shyness: 3, huntingSkill: 7, grumpiness: 4),
+//        sightings: [
+//            Sighting(id: UUID(uuidString: "00000000-0000-0000-0001-0000000000AA")!, date: Date(), photoFileName: "cover.jpg")
+//        ]
+//    )
+//    return AnimalCardView(animal: animal, catalogueKind: .cats)
+//        .frame(width: 180)
+//        .padding()
+//        .background(Color(.systemGroupedBackground))
+//}
 #endif
+

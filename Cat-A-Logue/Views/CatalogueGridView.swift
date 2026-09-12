@@ -73,6 +73,7 @@ struct CatalogueGridView: View {
 }
 
 #if DEBUG
+@MainActor
 extension Animal {
     /// Sample entries whose cover photos span several aspect ratios, so previews exercise the
     /// aspect-fill cropping rather than a placeholder. Photo file names map to ``previewPhotos``.
@@ -113,19 +114,33 @@ extension Animal {
 
     private static func previewPhoto(width: Int, height: Int, hue: Double) -> Data {
         let size = CGSize(width: width, height: height)
-        let renderer = UIGraphicsImageRenderer(size: size)
-        let image = renderer.image { context in
-            let cg = context.cgContext
-            UIColor(hue: CGFloat(hue), saturation: 0.55, brightness: 0.9, alpha: 1).setFill()
-            cg.fill(CGRect(origin: .zero, size: size))
-            UIColor.white.withAlphaComponent(0.7).setStroke()
-            cg.setLineWidth(CGFloat(min(width, height)) * 0.03)
-            cg.stroke(CGRect(origin: .zero, size: size).insetBy(dx: 20, dy: 20))
-            cg.move(to: .zero); cg.addLine(to: CGPoint(x: width, y: height))
-            cg.move(to: CGPoint(x: width, y: 0)); cg.addLine(to: CGPoint(x: 0, y: height))
-            cg.strokePath()
+        let lineWidth = CGFloat(min(width, height)) * 0.03
+        let content = ZStack {
+            Color(hue: hue, saturation: 0.55, brightness: 0.9)
+            Rectangle()
+                .strokeBorder(Color.white.opacity(0.7), lineWidth: lineWidth)
+                .padding(20)
+            Path { path in
+                path.move(to: .zero)
+                path.addLine(to: CGPoint(x: size.width, y: size.height))
+                path.move(to: CGPoint(x: size.width, y: 0))
+                path.addLine(to: CGPoint(x: 0, y: size.height))
+            }
+            .stroke(Color.white.opacity(0.7), lineWidth: lineWidth)
         }
-        return image.jpegData(compressionQuality: 0.9) ?? Data()
+        .frame(width: size.width, height: size.height)
+
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = 1
+        guard let cgImage = renderer.cgImage else { return Data() }
+
+        let data = NSMutableData()
+        guard let destination = CGImageDestinationCreateWithData(data, UTType.jpeg.identifier as CFString, 1, nil) else {
+            return Data()
+        }
+        CGImageDestinationAddImage(destination, cgImage, [kCGImageDestinationLossyCompressionQuality: 0.9] as CFDictionary)
+        CGImageDestinationFinalize(destination)
+        return data as Data
     }
 }
 

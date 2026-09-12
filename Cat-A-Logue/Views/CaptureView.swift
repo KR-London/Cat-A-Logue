@@ -109,19 +109,21 @@ struct CaptureView: View {
     @ViewBuilder
     private var matchSection: some View {
         Section("Which \(store.selectedCatalogueKind.singularName) is this?") {
-            if let suggested = store.suggestedAnimal, let suggestion = store.suggestion {
-                Text("Looks like \(suggested.name) — \(Int(suggestion.confidence * 100))% match")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-            }
+            if store.canMatchExistingAnimals {
+                if let suggested = store.suggestedAnimal, let suggestion = store.suggestion {
+                    Text("Looks like \(suggested.name) — \(Int(suggestion.confidence * 100))% match")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
 
-            ForEach(store.animals) { animal in
-                selectionRow(
-                    title: animal.name,
-                    subtitle: animal.id == store.suggestion?.animalID ? "Suggested" : nil,
-                    isSelected: store.selection == .existingAnimal(animal.id)
-                ) {
-                    store.send(.selectAnimal(.existingAnimal(animal.id)))
+                ForEach(store.animals) { animal in
+                    selectionRow(
+                        title: animal.name,
+                        subtitle: animal.id == store.suggestion?.animalID ? "Suggested" : nil,
+                        isSelected: store.selection == .existingAnimal(animal.id)
+                    ) {
+                        store.send(.selectAnimal(.existingAnimal(animal.id)))
+                    }
                 }
             }
 

@@ -119,6 +119,9 @@ struct AppView: View {
         }
         #endif
         .tint(Theme.accent)
+        .sensoryFeedback(.success, trigger: store.isPremium) { wasPremium, isPremium in
+            isPremium && !wasPremium
+        }
     }
 
     private var selectedCatalogueKind: CatalogueKind {
