@@ -6,6 +6,8 @@ import SwiftUI
 struct CaptureView: View {
     @Bindable var store: StoreOf<CaptureFeature>
 
+    @State private var isShowingFullScreenPhoto = false
+
     var body: some View {
         NavigationStack {
             Form {
@@ -55,19 +57,28 @@ struct CaptureView: View {
             .task { await store.send(.task).finish() }
         }
         .font(.catalogueBody)
+        .fullScreenCover(isPresented: $isShowingFullScreenPhoto) {
+            FullScreenPhotoView(imageData: store.imageData)
+        }
     }
 
     private var photoSection: some View {
         Section {
             if let image = Image(animalPhotoData: store.imageData) {
-                image
-                    .resizable()
-                    .scaledToFill()
-                    .frame(height: 220)
-                    .frame(maxWidth: .infinity)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+                Button {
+                    isShowingFullScreenPhoto = true
+                } label: {
+                    image
+                        .resizable()
+                        .scaledToFill()
+                        .frame(height: 220)
+                        .frame(maxWidth: .infinity)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Open captured photo")
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
         }
     }

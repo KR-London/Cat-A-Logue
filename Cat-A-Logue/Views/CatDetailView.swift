@@ -9,6 +9,9 @@ struct AnimalDetailView: View {
     /// The sighting a pending long-press deletion refers to; drives the confirmation dialog.
     @State private var sightingPendingDeletion: Sighting?
 
+    /// The stored photo currently being viewed full-screen.
+    @State private var fullScreenPhoto: FullScreenPhoto?
+
     /// User preference (from Settings) for whether each sighting shows its location.
     @AppStorage("showSightingLocation") private var showSightingLocation = true
 
@@ -18,10 +21,7 @@ struct AnimalDetailView: View {
 
             Form {
                 Section {
-                    SightingImage(fileName: store.animal.coverPhotoFileName)
-                        .frame(height: 220)
-                        .frame(maxWidth: .infinity)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    coverPhoto
                         .listRowInsets(EdgeInsets())
                         .listRowBackground(Color.clear)
                 }
@@ -50,7 +50,10 @@ struct AnimalDetailView: View {
                             placeName: Binding(
                                 get: { sighting.placeName ?? "" },
                                 set: { store.send(.setSightingPlaceName(sighting.id, $0)) }
-                            )
+                            ),
+                            onPhotoTapped: {
+                                fullScreenPhoto = FullScreenPhoto(fileName: sighting.photoFileName)
+                            }
                         )
                         .contentShape(Rectangle())
                         .onLongPressGesture { sightingPendingDeletion = sighting }
@@ -76,6 +79,9 @@ struct AnimalDetailView: View {
         .toolbar(.hidden, for: .navigationBar)
         #endif
         .font(.catalogueBody)
+        .fullScreenCover(item: $fullScreenPhoto) { photo in
+            FullScreenPhotoView(fileName: photo.fileName)
+        }
         .confirmationDialog(
             "Delete this sighting?",
             isPresented: Binding(
@@ -91,6 +97,27 @@ struct AnimalDetailView: View {
             Button("Cancel", role: .cancel) {}
         } message: { sighting in
             Text("This removes the sighting from \(sighting.date.formatted(date: .abbreviated, time: .shortened)). This can't be undone.")
+        }
+    }
+
+    @ViewBuilder
+    private var coverPhoto: some View {
+        if let fileName = store.animal.coverPhotoFileName {
+            Button {
+                fullScreenPhoto = FullScreenPhoto(fileName: fileName)
+            } label: {
+                SightingImage(fileName: fileName)
+                    .frame(height: 220)
+                    .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open cover photo")
+        } else {
+            SightingImage(fileName: nil)
+                .frame(height: 220)
+                .frame(maxWidth: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 
@@ -123,17 +150,28 @@ struct AnimalDetailView: View {
     }
 }
 
+private struct FullScreenPhoto: Identifiable {
+    let fileName: String
+
+    var id: String { fileName }
+}
+
 /// A single sighting row: thumbnail, date, notes, and an editable, friendly place name.
 private struct SightingRow: View {
     let sighting: Sighting
     let showLocation: Bool
     @Binding var placeName: String
+    let onPhotoTapped: () -> Void
 
     var body: some View {
         HStack(spacing: 12) {
-            SightingImage(fileName: sighting.photoFileName)
-                .frame(width: 56, height: 56)
-                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            Button(action: onPhotoTapped) {
+                SightingImage(fileName: sighting.photoFileName)
+                    .frame(width: 56, height: 56)
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Open sighting photo")
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(sighting.date.formatted(date: .abbreviated, time: .shortened))

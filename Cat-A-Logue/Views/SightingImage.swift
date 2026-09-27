@@ -60,6 +60,61 @@ struct SightingImage: View {
     }
 }
 
+/// Full-screen photo viewer used when a thumbnail or cover photo is tapped.
+struct FullScreenPhotoView: View {
+    let fileName: String?
+    let imageData: Data?
+
+    @Environment(\.dismiss) private var dismiss
+
+    init(fileName: String) {
+        self.fileName = fileName
+        self.imageData = nil
+    }
+
+    init(imageData: Data) {
+        self.fileName = nil
+        self.imageData = imageData
+    }
+
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            Color.black.ignoresSafeArea()
+
+            photo
+                .padding(.horizontal, 12)
+                .padding(.vertical, 48)
+
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(.ultraThinMaterial, in: Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Close photo")
+            .padding()
+        }
+        .statusBarHidden()
+    }
+
+    @ViewBuilder
+    private var photo: some View {
+        if let imageData, let image = Image(animalPhotoData: imageData) {
+            image
+                .resizable()
+                .scaledToFit()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if let fileName {
+            SightingImage(fileName: fileName, contentMode: .fit)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+}
+
 #if DEBUG
 extension SightingImage {
     /// Creates a view that already holds its image, bypassing the async store load. Used by previews
