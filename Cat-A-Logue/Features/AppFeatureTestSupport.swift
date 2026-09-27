@@ -95,6 +95,58 @@ enum AppFeatureTestSupport {
         store.send(.entitlementUpdated(true))
         return store.state
     }
+
+    /// Captures a sighting for `existingAnimal` (already holding some sightings, so this capture
+    /// can cross a milestone threshold) as either a premium or free user.
+    static func captureCrossingMilestone(
+        existingAnimal: Animal,
+        request: CaptureFeature.AddSightingRequest,
+        fixedDate: Date,
+        isPremium: Bool
+    ) async -> AppFeature.State {
+        await withDependencies {
+            $0.uuid = .incrementing
+            $0.date = .constant(fixedDate)
+            $0.animalStore.saveImage = { _ in "photo.jpg" }
+            $0.animalStore.save = { _, _ in }
+            $0.animalStore.saveEntryCount = { _ in }
+            $0.animalStore.saveMilestoneProgress = { _ in }
+        } operation: {
+            var initial = AppFeature.State(animals: [existingAnimal])
+            initial.isPremium = isPremium
+            let store = Store(initialState: initial) {
+                AppFeature()
+            }
+            store.send(.imageCaptured(request.imageData, matchThreshold: 0.70))
+            await store.send(.capture(.presented(.delegate(.addSighting(request))))).finish()
+            return store.state
+        }
+    }
+
+    /// A free user reaches the first milestone (sees the teaser, holds a pending celebration),
+    /// then purchases Plus — the held celebration should replay as the full gallery.
+    static func purchaseAfterMilestoneTeaserPresentsGallery(
+        existingAnimal: Animal,
+        request: CaptureFeature.AddSightingRequest,
+        fixedDate: Date
+    ) async -> AppFeature.State {
+        await withDependencies {
+            $0.uuid = .incrementing
+            $0.date = .constant(fixedDate)
+            $0.animalStore.saveImage = { _ in "photo.jpg" }
+            $0.animalStore.save = { _, _ in }
+            $0.animalStore.saveEntryCount = { _ in }
+            $0.animalStore.saveMilestoneProgress = { _ in }
+        } operation: {
+            let store = Store(initialState: AppFeature.State(animals: [existingAnimal])) {
+                AppFeature()
+            }
+            store.send(.imageCaptured(request.imageData, matchThreshold: 0.70))
+            await store.send(.capture(.presented(.delegate(.addSighting(request))))).finish()
+            await store.send(.entitlementUpdated(true)).finish()
+            return store.state
+        }
+    }
 }
 
 private func finishedPremiumUpdates() -> AsyncStream<Bool> {

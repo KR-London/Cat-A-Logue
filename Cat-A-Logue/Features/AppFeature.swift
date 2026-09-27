@@ -29,12 +29,34 @@ struct AppFeature {
         /// ``AnimalStoreClient`` at launch and written through on every new entry, so the limit
         /// survives relaunches.
         var freeEntriesUsed = 0
+        /// Highest milestone threshold acknowledged (celebrated or teased) per catalogue, keyed
+        /// by ``CatalogueKind/rawValue``. Hydrated from ``AnimalStoreClient`` at launch.
+        var milestoneProgress: [String: Int] = [:]
+        /// A locked preview shown to a free user who reaches the first milestone (10 sightings in
+        /// a catalogue), nudging them toward the paywall.
+        var presentingMilestoneTeaser: MilestoneTeaser?
+        /// A milestone celebration held back while the paywall is shown, replayed after a
+        /// successful purchase — the milestone-gallery counterpart to ``PendingCapture``.
+        var pendingMilestoneCelebration: PendingMilestoneCelebration?
         var path = StackState<Path.State>()
         @Presents var capture: CaptureFeature.State?
+        @Presents var milestoneGallery: MilestoneGalleryFeature.State?
 
         struct PendingCapture: Equatable {
             var imageData: Data
             var matchThreshold: Double
+        }
+
+        struct PendingMilestoneCelebration: Equatable {
+            var catalogueKind: CatalogueKind
+            var milestone: Int
+        }
+
+        struct MilestoneTeaser: Equatable, Identifiable {
+            let id = UUID()
+            var catalogueKind: CatalogueKind
+            var milestone: Int
+            var photoFileNames: [String]
         }
     }
 
@@ -44,11 +66,24 @@ struct AppFeature {
         case catsLoaded(CatalogueKind, [Animal])
         /// The free-entry usage count hydrated from disk at launch.
         case freeEntriesUsedLoaded(Int)
+        /// The per-catalogue milestone progress hydrated from disk at launch.
+        case milestoneProgressLoaded([String: Int])
         /// Sent by the view once a photo has been captured or picked.
         case imageCaptured(Data, matchThreshold: Double)
+        /// Sent after a sighting is saved, with the updated catalogue, so a newly reached
+        /// milestone can be detected and celebrated.
+        case milestoneCheck(CatalogueKind, IdentifiedArrayOf<Animal>)
+        /// The user tapped "Unlock" on the milestone teaser.
+        case milestoneTeaserUnlockTapped
+        /// The milestone teaser was dismissed without unlocking.
+        case milestoneTeaserDismissed
         /// Sent when the user confirms deletion of a catalogue entry.
         case deleteAnimal(Animal.ID)
         case capture(PresentationAction<CaptureFeature.Action>)
+        case milestoneGallery(PresentationAction<MilestoneGalleryFeature.Action>)
+        /// Presents the milestone gallery once its catalogue snapshot has been (re)loaded after a
+        /// purchase — see ``Action/entitlementUpdated(_:)``.
+        case milestoneGalleryPresented(MilestoneGalleryFeature.State)
         case path(StackActionOf<Path>)
         /// Latest entitlement state from RevenueCat.
         case entitlementUpdated(Bool)
@@ -76,6 +111,10 @@ struct AppFeature {
                         }
                     ),
                     .run { send in
+                        let progress = (try? animalStore.loadMilestoneProgress()) ?? [:]
+                        await send(.milestoneProgressLoaded(progress))
+                    },
+                    .run { send in
                         for await isPremium in purchases.premiumUpdates() {
                             await send(.entitlementUpdated(isPremium))
                         }
@@ -91,6 +130,10 @@ struct AppFeature {
 
             case let .freeEntriesUsedLoaded(count):
                 state.freeEntriesUsed = count
+                return .none
+
+            case let .milestoneProgressLoaded(progress):
+                state.milestoneProgress = progress
                 return .none
 
             case let .catsLoaded(kind, animals):
@@ -143,16 +186,90 @@ struct AppFeature {
                     )
                     try animalStore.saveEntryCount(freeEntriesUsed)
                     await send(.catsLoaded(request.catalogueKind, Array(updated)))
+                    await send(.milestoneCheck(request.catalogueKind, updated))
                 }
 
             case .capture:
                 return .none
 
+            case let .milestoneCheck(kind, animals):
+                @Dependency(\.animalStore) var animalStore
+                let count = animals.reduce(0) { $0 + $1.sightingCount }
+                let acknowledged = state.milestoneProgress[kind.rawValue] ?? 0
+                guard let milestone = Milestone.highestCrossed(count: count, since: acknowledged) else {
+                    return .none
+                }
+                state.milestoneProgress[kind.rawValue] = milestone
+                let progress = state.milestoneProgress
+                let photoFileNames = animals
+                    .flatMap(\.sightings)
+                    .sorted { $0.date < $1.date }
+                    .map(\.photoFileName)
+
+                if state.isPremium {
+                    state.milestoneGallery = MilestoneGalleryFeature.State(
+                        catalogueKind: kind,
+                        milestone: milestone,
+                        photoFileNames: photoFileNames
+                    )
+                } else if milestone == Milestone.first {
+                    // The 12-entry free cap means 10 is the only threshold a free user can reach.
+                    state.presentingMilestoneTeaser = State.MilestoneTeaser(
+                        catalogueKind: kind,
+                        milestone: milestone,
+                        photoFileNames: Array(photoFileNames.suffix(4))
+                    )
+                    state.pendingMilestoneCelebration = State.PendingMilestoneCelebration(
+                        catalogueKind: kind,
+                        milestone: milestone
+                    )
+                }
+                return .run { _ in try animalStore.saveMilestoneProgress(progress) }
+
+            case .milestoneTeaserUnlockTapped:
+                state.presentingMilestoneTeaser = nil
+                state.presentingPaywall = true
+                return .none
+
+            case .milestoneTeaserDismissed:
+                state.presentingMilestoneTeaser = nil
+                return .none
+
             case let .entitlementUpdated(isPremium):
                 state.isPremium = isPremium
                 guard isPremium else { return .none }
-                // Purchase (or restore) succeeded: dismiss the paywall and resume any held capture.
+                // Purchase (or restore) succeeded: dismiss the paywall and resume any held capture
+                // or milestone celebration.
                 state.presentingPaywall = false
+
+                if let pendingMilestone = state.pendingMilestoneCelebration {
+                    @Dependency(\.animalStore) var animalStore
+                    state.pendingMilestoneCelebration = nil
+                    let kind = pendingMilestone.catalogueKind
+                    let milestone = pendingMilestone.milestone
+                    let isCurrentCatalogue = kind == state.selectedCatalogueKind
+                    let currentAnimals = state.animals
+                    // The milestone gallery takes the fullScreenCover; defer reopening a held
+                    // capture sheet until it's dismissed (see `.milestoneGallery(.dismiss)`) so
+                    // the two presentations don't stack.
+                    return .run { send in
+                        let animals = isCurrentCatalogue
+                            ? currentAnimals
+                            : IdentifiedArray(uniqueElements: (try? animalStore.load(kind)) ?? [])
+                        let photoFileNames = animals
+                            .flatMap(\.sightings)
+                            .sorted { $0.date < $1.date }
+                            .map(\.photoFileName)
+                        await send(.milestoneGalleryPresented(
+                            MilestoneGalleryFeature.State(
+                                catalogueKind: kind,
+                                milestone: milestone,
+                                photoFileNames: photoFileNames
+                            )
+                        ))
+                    }
+                }
+
                 if let pending = state.pendingCapture {
                     state.pendingCapture = nil
                     state.capture = CaptureFeature.State(
@@ -162,6 +279,10 @@ struct AppFeature {
                         matchThreshold: pending.matchThreshold
                     )
                 }
+                return .none
+
+            case let .milestoneGalleryPresented(galleryState):
+                state.milestoneGallery = galleryState
                 return .none
 
             case let .paywallPresentationChanged(isPresented):
@@ -188,10 +309,30 @@ struct AppFeature {
 
             case .path:
                 return .none
+
+            case .milestoneGallery(.dismiss):
+                // The gallery just closed. If a capture was held back behind the paywall, open it
+                // now rather than stacking it under the fullScreenCover.
+                if let pending = state.pendingCapture {
+                    state.pendingCapture = nil
+                    state.capture = CaptureFeature.State(
+                        imageData: pending.imageData,
+                        animals: state.animals,
+                        catalogueKind: state.selectedCatalogueKind,
+                        matchThreshold: pending.matchThreshold
+                    )
+                }
+                return .none
+
+            case .milestoneGallery:
+                return .none
             }
         }
         .ifLet(\.$capture, action: \.capture) {
             CaptureFeature()
+        }
+        .ifLet(\.$milestoneGallery, action: \.milestoneGallery) {
+            MilestoneGalleryFeature()
         }
         .forEach(\.path, action: \.path)
     }

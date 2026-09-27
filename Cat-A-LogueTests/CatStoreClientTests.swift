@@ -44,4 +44,13 @@ struct AnimalStoreClientTests {
         try store.saveEntryCount(4)
         #expect(try store.loadEntryCount() == 4)
     }
+
+    @Test func inMemoryStoreRoundTripsMilestoneProgress() throws {
+        let store = AnimalStoreClient.inMemory()
+
+        #expect(try store.loadMilestoneProgress().isEmpty)
+
+        try store.saveMilestoneProgress(["cats": 25, "birds": 10])
+        #expect(try store.loadMilestoneProgress() == ["cats": 25, "birds": 10])
+    }
 }

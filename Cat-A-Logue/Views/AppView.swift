@@ -87,6 +87,23 @@ struct AppView: View {
         .sheet(item: $store.scope(state: \.capture, action: \.capture)) { captureStore in
             CaptureView(store: captureStore)
         }
+        .fullScreenCover(item: $store.scope(state: \.milestoneGallery, action: \.milestoneGallery)) { galleryStore in
+            MilestoneGalleryView(store: galleryStore)
+        }
+        .sheet(
+            item: Binding(
+                get: { store.presentingMilestoneTeaser },
+                set: { if $0 == nil { store.send(.milestoneTeaserDismissed) } }
+            )
+        ) { teaser in
+            MilestoneTeaserView(
+                catalogueKind: teaser.catalogueKind,
+                milestone: teaser.milestone,
+                photoFileNames: teaser.photoFileNames,
+                onUnlock: { store.send(.milestoneTeaserUnlockTapped) },
+                onDismiss: { store.send(.milestoneTeaserDismissed) }
+            )
+        }
         .sheet(isPresented: $showSettings) {
             SettingsView(
                 matchingThreshold: $matchingThreshold,

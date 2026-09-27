@@ -16,6 +16,11 @@ struct AnimalStoreClient: Sendable {
     var loadEntryCount: @Sendable () throws -> Int
     /// Persists the lifetime count of free-tier entries, so the paywall's free limit survives relaunches.
     var saveEntryCount: @Sendable (_ count: Int) throws -> Void
+    /// Reads the highest milestone threshold acknowledged (celebrated or teased) per catalogue,
+    /// keyed by `CatalogueKind.rawValue`. Missing keys mean no milestone has been reached yet.
+    var loadMilestoneProgress: @Sendable () throws -> [String: Int]
+    /// Persists the highest milestone threshold acknowledged per catalogue.
+    var saveMilestoneProgress: @Sendable (_ progress: [String: Int]) throws -> Void
 }
 
 extension AnimalStoreClient: DependencyKey {
@@ -51,6 +56,10 @@ extension AnimalStoreClient: DependencyKey {
             try baseDirectory().appendingPathComponent("entry-count.txt")
         }
 
+        @Sendable func milestoneProgressURL() throws -> URL {
+            try baseDirectory().appendingPathComponent("milestones.json")
+        }
+
         return AnimalStoreClient(
             load: { kind in
                 let url = try catalogueURL(for: kind)
@@ -78,6 +87,15 @@ extension AnimalStoreClient: DependencyKey {
             saveEntryCount: { count in
                 guard let data = String(count).data(using: .utf8) else { return }
                 try data.write(to: entryCountURL(), options: .atomic)
+            },
+            loadMilestoneProgress: {
+                let url = try milestoneProgressURL()
+                guard FileManager.default.fileExists(atPath: url.path) else { return [:] }
+                return try JSONDecoder().decode([String: Int].self, from: Data(contentsOf: url))
+            },
+            saveMilestoneProgress: { progress in
+                let data = try JSONEncoder().encode(progress)
+                try data.write(to: milestoneProgressURL(), options: .atomic)
             }
         )
     }()
@@ -94,8 +112,9 @@ extension AnimalStoreClient {
         let storage = LockIsolated<(
             catalogues: [CatalogueKind: [Animal]],
             images: [String: Data],
-            entryCount: Int
-        )>(([:], [:], 0))
+            entryCount: Int,
+            milestoneProgress: [String: Int]
+        )>(([:], [:], 0, [:]))
         return AnimalStoreClient(
             load: { kind in storage.value.catalogues[kind] ?? [] },
             save: { animals, kind in storage.withValue { $0.catalogues[kind] = animals } },
@@ -111,7 +130,9 @@ extension AnimalStoreClient {
                 return data
             },
             loadEntryCount: { storage.value.entryCount },
-            saveEntryCount: { count in storage.withValue { $0.entryCount = count } }
+            saveEntryCount: { count in storage.withValue { $0.entryCount = count } },
+            loadMilestoneProgress: { storage.value.milestoneProgress },
+            saveMilestoneProgress: { progress in storage.withValue { $0.milestoneProgress = progress } }
         )
     }
 }
