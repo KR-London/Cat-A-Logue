@@ -2,8 +2,10 @@ import ComposableArchitecture
 import SwiftUI
 
 /// The milestone gallery ceremony: a brief celebratory intro, then an auto-advancing walk through
-/// the catalogue's photos, alternating framed "paintings" and pedestal "statues" for rhythm. Drag
-/// the wall to take over from the automatic walk at any point.
+/// the catalogue's photos. The wall is grouped into one "exhibit" per animal — a museum placard in
+/// swirly script, naming where it's been spotted, followed by its photos (framed paintings, with
+/// its most recent sighting presented as a statue) — and stays vertically centred on screen
+/// regardless of device size. Drag the wall to take over from the automatic walk at any point.
 struct MilestoneGalleryView: View {
     @Bindable var store: StoreOf<MilestoneGalleryFeature>
 
@@ -13,8 +15,11 @@ struct MilestoneGalleryView: View {
     /// `onChange` handlers below.
     @State private var scrollPositionID: Int?
 
+    /// Uses the catalogue's true live count, not the (possibly lower) threshold that triggered
+    /// this ceremony — a catalogue that already held more sightings than the next threshold
+    /// before this capture would otherwise show a number the visitor doesn't recognize.
     private var milestoneTitle: String {
-        "\(store.milestone) \(store.catalogueKind.pluralName) framed!"
+        "\(store.count) \(store.catalogueKind.pluralName) framed!"
     }
 
     var body: some View {
@@ -62,11 +67,15 @@ struct MilestoneGalleryView: View {
     }
 
     private var introContent: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 14) {
             Image(systemName: "trophy.fill")
                 .font(.system(size: 64))
                 .foregroundStyle(Theme.accent)
                 .symbolEffect(.bounce, value: store.phase)
+
+            Text("Congratulations")
+                .font(.swirly(size: 42))
+                .foregroundStyle(Theme.accent)
 
             Text(milestoneTitle)
                 .font(.catalogueTitle)
@@ -81,34 +90,36 @@ struct MilestoneGalleryView: View {
     }
 
     private var walkingContent: some View {
-        VStack(spacing: 0) {
-            Text(milestoneTitle)
-                .font(.catalogueHeadline)
-                .foregroundStyle(Theme.primaryText)
-                .padding(.top, 24)
-
-            Spacer()
-
+        ZStack {
+            // Centred independently of the title/progress overlay's heights, so the wall itself
+            // always sits dead-centre vertically rather than merely occupying leftover space.
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .bottom, spacing: 36) {
-                    ForEach(Array(store.photoFileNames.enumerated()), id: \.offset) { index, fileName in
-                        GalleryFrame(index: index, fileName: fileName)
+                    ForEach(Array(wallItems.enumerated()), id: \.offset) { index, item in
+                        wallItemView(item)
                             .id(index)
                     }
                 }
                 .padding(.horizontal, 60)
-                .padding(.bottom, 24)
                 .scrollTargetLayout()
             }
             .scrollPosition(id: $scrollPositionID)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
 
-            Spacer()
+            VStack {
+                Text(milestoneTitle)
+                    .font(.catalogueHeadline)
+                    .foregroundStyle(Theme.primaryText)
+                    .padding(.top, 24)
 
-            if !store.photoFileNames.isEmpty {
-                Text("\(min(store.currentIndex + 1, store.photoFileNames.count)) of \(store.photoFileNames.count)")
-                    .font(.catalogueCaption)
-                    .foregroundStyle(Theme.secondaryText)
-                    .padding(.bottom, 20)
+                Spacer()
+
+                if !wallItems.isEmpty {
+                    Text("\(min(store.currentIndex + 1, wallItems.count)) of \(wallItems.count)")
+                        .font(.catalogueCaption)
+                        .foregroundStyle(Theme.secondaryText)
+                        .padding(.bottom, 20)
+                }
             }
         }
     }
@@ -133,23 +144,85 @@ struct MilestoneGalleryView: View {
             Spacer()
         }
     }
-}
 
-/// One wall item: a framed painting most of the time, a pedestal statue every fourth item for
-/// visual rhythm.
-private struct GalleryFrame: View {
-    let index: Int
-    let fileName: String
+    /// One item per animal's placard, followed by its photos — flattened into a single sequence
+    /// so the reducer's linear `currentIndex`/auto-advance still works unchanged.
+    private var wallItems: [WallItem] {
+        store.exhibits.flatMap { exhibit -> [WallItem] in
+            let lastIndex = exhibit.photoFileNames.count - 1
+            let photos = exhibit.photoFileNames.enumerated().map { index, fileName in
+                // The final, most recent photo of each exhibit is presented as a statue — a
+                // little "grand finale" beat as the walk leaves each animal's cluster.
+                WallItem.photo(fileName: fileName, isStatue: index == lastIndex)
+            }
+            return [.placard(exhibit)] + photos
+        }
+    }
 
-    var body: some View {
-        Group {
-            if index % 4 == 3 {
+    @ViewBuilder
+    private func wallItemView(_ item: WallItem) -> some View {
+        switch item {
+        case let .placard(exhibit):
+            PlacardView(exhibit: exhibit)
+        case let .photo(fileName, isStatue):
+            if isStatue {
                 StatuePlinthView(fileName: fileName)
             } else {
                 FramedPaintingView(fileName: fileName)
             }
         }
-        .frame(height: 320, alignment: .bottom)
+    }
+}
+
+/// One frame on the wall: either an animal's museum placard, or one of its photos.
+private enum WallItem: Identifiable {
+    case placard(MilestoneGalleryFeature.State.Exhibit)
+    case photo(fileName: String, isStatue: Bool)
+
+    var id: String {
+        switch self {
+        case let .placard(exhibit):
+            return "placard-\(exhibit.id)"
+        case let .photo(fileName, _):
+            return "photo-\(fileName)"
+        }
+    }
+}
+
+/// A museum placard introducing one animal's exhibit: its name in swirly script, a flourish
+/// reflecting back on where it's been sighted, and a sighting count.
+private struct PlacardView: View {
+    let exhibit: MilestoneGalleryFeature.State.Exhibit
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(systemName: "scribble.variable")
+                .font(.title3)
+                .foregroundStyle(Theme.accent)
+
+            Text(exhibit.name)
+                .font(.swirly(size: 46))
+                .foregroundStyle(Theme.primaryText)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+
+            if let subtitle = exhibit.subtitle {
+                Text(subtitle)
+                    .font(.system(.footnote, design: .serif).italic())
+                    .foregroundStyle(Theme.secondaryText)
+                    .multilineTextAlignment(.center)
+            }
+
+            Text("\(exhibit.photoFileNames.count) sighting\(exhibit.photoFileNames.count == 1 ? "" : "s")")
+                .font(.catalogueCaption2)
+                .foregroundStyle(Theme.secondaryText)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(Theme.surface, in: Capsule())
+        }
+        .padding(20)
+        .frame(width: 220, height: 320)
     }
 }
 
@@ -241,15 +314,39 @@ private struct TrapezoidShape: Shape {
     }
 }
 
+private extension Font {
+    /// A decorative script face for the gallery's museum placards. "Snell Roundhand" ships as a
+    /// standard system font on Apple platforms; if it's ever unavailable on some platform, SwiftUI
+    /// falls back to the system font rather than failing to render.
+    static func swirly(size: CGFloat) -> Font {
+        .custom("SnellRoundhand-Bold", size: size)
+    }
+}
+
 #if DEBUG
 #Preview("Milestone Gallery") {
     prepareDependencies { $0.animalStore.loadImage = { name in Animal.previewPhotos[name] ?? Data() } }
+    let photoNames = Array(Animal.previewPhotos.keys).sorted()
+    let exhibits = [
+        MilestoneGalleryFeature.State.Exhibit(
+            id: UUID(),
+            name: "Whiskers",
+            photoFileNames: Array(photoNames.prefix(3)),
+            placeNames: ["Regent's Park", "Camden Lock"]
+        ),
+        MilestoneGalleryFeature.State.Exhibit(
+            id: UUID(),
+            name: "Cleo",
+            photoFileNames: Array(photoNames.suffix(2)),
+            placeNames: []
+        ),
+    ]
     return MilestoneGalleryView(
         store: Store(
             initialState: MilestoneGalleryFeature.State(
                 catalogueKind: .cats,
                 milestone: 10,
-                photoFileNames: Array(Animal.previewPhotos.keys).sorted()
+                exhibits: exhibits
             )
         ) {
             MilestoneGalleryFeature()

@@ -9,7 +9,9 @@ import ComposableArchitecture
 /// users never see the full ceremony directly; unlocking replays it in full.
 struct MilestoneTeaserView: View {
     let catalogueKind: CatalogueKind
-    let milestone: Int
+    /// The catalogue's true live sighting count — not the (possibly lower) threshold that
+    /// triggered this teaser.
+    let count: Int
     let photoFileNames: [String]
     let onUnlock: () -> Void
     let onDismiss: () -> Void
@@ -23,7 +25,7 @@ struct MilestoneTeaserView: View {
                     Text("Your gallery is ready")
                         .font(.catalogueTitle)
                         .foregroundStyle(Theme.primaryText)
-                    Text("You've photographed \(milestone) \(catalogueKind.pluralName). Unlock Cat-A-Logue Plus to walk through them as a framed gallery.")
+                    Text("You've photographed \(count) \(catalogueKind.pluralName). Unlock Cat-A-Logue Plus to walk through them as a framed gallery.")
                         .font(.catalogueBody)
                         .foregroundStyle(Theme.secondaryText)
                         .multilineTextAlignment(.center)
@@ -94,7 +96,7 @@ struct MilestoneTeaserView: View {
     prepareDependencies { $0.animalStore.loadImage = { name in Animal.previewPhotos[name] ?? Data() } }
     return MilestoneTeaserView(
         catalogueKind: .cats,
-        milestone: 10,
+        count: 11,
         photoFileNames: Array(Animal.previewPhotos.keys.prefix(4)),
         onUnlock: {},
         onDismiss: {}

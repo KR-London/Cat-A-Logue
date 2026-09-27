@@ -98,7 +98,7 @@ struct AppView: View {
         ) { teaser in
             MilestoneTeaserView(
                 catalogueKind: teaser.catalogueKind,
-                milestone: teaser.milestone,
+                count: teaser.count,
                 photoFileNames: teaser.photoFileNames,
                 onUnlock: { store.send(.milestoneTeaserUnlockTapped) },
                 onDismiss: { store.send(.milestoneTeaserDismissed) }

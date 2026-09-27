@@ -55,7 +55,9 @@ struct AppFeature {
         struct MilestoneTeaser: Equatable, Identifiable {
             let id = UUID()
             var catalogueKind: CatalogueKind
-            var milestone: Int
+            /// The catalogue's true live sighting count, shown in the teaser's copy — not the
+            /// (possibly lower) milestone threshold that triggered it.
+            var count: Int
             var photoFileNames: [String]
         }
     }
@@ -201,23 +203,20 @@ struct AppFeature {
                 }
                 state.milestoneProgress[kind.rawValue] = milestone
                 let progress = state.milestoneProgress
-                let photoFileNames = animals
-                    .flatMap(\.sightings)
-                    .sorted { $0.date < $1.date }
-                    .map(\.photoFileName)
+                let exhibits = buildMilestoneExhibits(from: animals)
 
                 if state.isPremium {
                     state.milestoneGallery = MilestoneGalleryFeature.State(
                         catalogueKind: kind,
                         milestone: milestone,
-                        photoFileNames: photoFileNames
+                        exhibits: exhibits
                     )
                 } else if milestone == Milestone.first {
                     // The 12-entry free cap means 10 is the only threshold a free user can reach.
                     state.presentingMilestoneTeaser = State.MilestoneTeaser(
                         catalogueKind: kind,
-                        milestone: milestone,
-                        photoFileNames: Array(photoFileNames.suffix(4))
+                        count: count,
+                        photoFileNames: Array(exhibits.flatMap(\.photoFileNames).suffix(4))
                     )
                     state.pendingMilestoneCelebration = State.PendingMilestoneCelebration(
                         catalogueKind: kind,
@@ -256,15 +255,11 @@ struct AppFeature {
                         let animals = isCurrentCatalogue
                             ? currentAnimals
                             : IdentifiedArray(uniqueElements: (try? animalStore.load(kind)) ?? [])
-                        let photoFileNames = animals
-                            .flatMap(\.sightings)
-                            .sorted { $0.date < $1.date }
-                            .map(\.photoFileName)
                         await send(.milestoneGalleryPresented(
                             MilestoneGalleryFeature.State(
                                 catalogueKind: kind,
                                 milestone: milestone,
-                                photoFileNames: photoFileNames
+                                exhibits: buildMilestoneExhibits(from: animals)
                             )
                         ))
                     }
@@ -383,4 +378,27 @@ private func applySighting(
 
     try animalStore.save(Array(updated), request.catalogueKind)
     return updated
+}
+
+/// Groups a catalogue's animals into milestone-gallery exhibits — one per animal, its photos
+/// oldest first, ordered by most-recent sighting so the walk ends on whoever was seen last.
+private func buildMilestoneExhibits(from animals: IdentifiedArrayOf<Animal>) -> [MilestoneGalleryFeature.State.Exhibit] {
+    animals
+        .filter { !$0.sightings.isEmpty }
+        .sorted { ($0.lastSeen ?? .distantPast) < ($1.lastSeen ?? .distantPast) }
+        .map { animal in
+            let sightingsByDate = animal.sightingsByRecency.reversed()
+            var placeNames: [String] = []
+            for sighting in sightingsByDate {
+                if let place = sighting.placeName, !placeNames.contains(place) {
+                    placeNames.append(place)
+                }
+            }
+            return MilestoneGalleryFeature.State.Exhibit(
+                id: animal.id,
+                name: animal.name,
+                photoFileNames: sightingsByDate.map(\.photoFileName),
+                placeNames: placeNames
+            )
+        }
 }

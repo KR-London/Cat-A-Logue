@@ -158,9 +158,38 @@ struct AppFeatureTests {
 
         #expect(state.milestoneGallery?.catalogueKind == .cats)
         #expect(state.milestoneGallery?.milestone == 10)
-        #expect(state.milestoneGallery?.photoFileNames.count == 10)
+        // The animal already had 9 sightings, so the true live count (shown in the copy) is 10,
+        // even though "10" also happens to be the threshold that triggered this ceremony.
+        #expect(state.milestoneGallery?.count == 10)
+        #expect(state.milestoneGallery?.exhibits.map(\.name) == ["Milo"])
+        #expect(state.milestoneGallery?.exhibits.first?.photoFileNames.count == 10)
         #expect(state.presentingMilestoneTeaser == nil)
         #expect(state.milestoneProgress["cats"] == 10)
+    }
+
+    /// A catalogue that already held more sightings than the next threshold before this capture
+    /// (e.g. pre-existing photos from before this feature shipped) should still show the copy's
+    /// true, live count — not the (lower) threshold number that happened to trigger the ceremony.
+    @Test func celebrationCopyShowsTheTrueCountEvenWhenItExceedsTheThreshold() async {
+        var animal = animalWithNineSightings
+        let extraSightings = (9..<12).map { index in
+            Sighting(
+                id: .mock(30 + index),
+                date: Date(timeIntervalSince1970: Double(index)),
+                photoFileName: "existing\(index).jpg"
+            )
+        }
+        animal.sightings.append(contentsOf: extraSightings)
+
+        let state = await AppFeatureTestSupport.captureCrossingMilestone(
+            existingAnimal: animal,
+            request: milestoneCaptureRequest(target: animal.id),
+            fixedDate: fixedDate,
+            isPremium: true
+        )
+
+        #expect(state.milestoneGallery?.milestone == 10)
+        #expect(state.milestoneGallery?.count == 13)
     }
 
     @Test func freeCaptureCrossingTheFirstMilestoneShowsTheTeaser() async {
@@ -173,7 +202,7 @@ struct AppFeatureTests {
         )
 
         #expect(state.presentingMilestoneTeaser?.catalogueKind == .cats)
-        #expect(state.presentingMilestoneTeaser?.milestone == 10)
+        #expect(state.presentingMilestoneTeaser?.count == 10)
         #expect(state.pendingMilestoneCelebration == AppFeature.State.PendingMilestoneCelebration(catalogueKind: .cats, milestone: 10))
         #expect(state.milestoneGallery == nil)
         #expect(state.milestoneProgress["cats"] == 10)
@@ -192,5 +221,6 @@ struct AppFeatureTests {
         #expect(state.pendingMilestoneCelebration == nil)
         #expect(state.milestoneGallery?.catalogueKind == .cats)
         #expect(state.milestoneGallery?.milestone == 10)
+        #expect(state.milestoneGallery?.count == 10)
     }
 }
