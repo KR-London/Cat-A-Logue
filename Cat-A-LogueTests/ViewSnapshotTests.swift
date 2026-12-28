@@ -97,6 +97,14 @@ struct ViewSnapshotTests {
         assertSnapshot(of: image, as: .image(precision: 0.99, perceptualPrecision: 0.98))
     }
 
+    /// The milestone gallery ceremony's walking phase: two exhibits grouped by animal, each with its
+    /// own placard — one with the "Spotted in Regent's Park & Camden Lock" flourish, the other with
+    /// no known locations — followed by their framed-painting/statue photos.
+    @Test func milestoneGalleryScreen() async {
+        let image = await SnapshotScreens.milestoneGallery()
+        assertSnapshot(of: image, as: .image(precision: 0.99, perceptualPrecision: 0.98))
+    }
+
     // MARK: - Helpers
 
     /// Renders the real `SightingImage` in a landscape card-cover frame so the crop of each source

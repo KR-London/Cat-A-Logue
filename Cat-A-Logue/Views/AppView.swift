@@ -19,7 +19,6 @@ struct AppView: View {
     @AppStorage("selectedCatalogueKind") private var selectedCatalogueKindRaw = CatalogueKind.cats.rawValue
     @AppStorage("matchingThreshold") private var matchingThreshold = 0.70
     @AppStorage("showSightingLocation") private var showSightingLocation = true
-    @State private var showSourceDialog = false
     @State private var showLibrary = false
     @State private var showSettings = false
     @State private var photoItem: PhotosPickerItem?
@@ -63,9 +62,16 @@ struct AppView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
-                        addAnimalTapped()
+                        showLibrary = true
                     } label: {
-                        Label("Add \(store.selectedCatalogueKind.singularName)", systemImage: "camera.fill")
+                        Label("Choose \(store.selectedCatalogueKind.singularName) from Library", systemImage: "photo.on.rectangle")
+                    }
+                }
+                ToolbarItem(placement: .primaryAction) {
+                    Button {
+                        cameraTapped()
+                    } label: {
+                        Label("Take \(store.selectedCatalogueKind.singularName) Photo", systemImage: "camera.fill")
                     }
                 }
                 ToolbarItem(placement: .secondaryAction) {
@@ -121,15 +127,6 @@ struct AppView: View {
                 onEntitlementChanged: { store.send(.entitlementUpdated($0)) }
             )
         }
-        .confirmationDialog("Add a \(store.selectedCatalogueKind.singularName)", isPresented: $showSourceDialog, titleVisibility: .visible) {
-            #if os(iOS)
-            if UIImagePickerController.isCameraAvailable {
-                Button("Take Photo") { showCamera = true }
-            }
-            #endif
-            Button("Choose from Library") { showLibrary = true }
-            Button("Cancel", role: .cancel) {}
-        }
         .photosPicker(isPresented: $showLibrary, selection: $photoItem, matching: .images)
         .onChange(of: photoItem) { _, newItem in
             guard let newItem else { return }
@@ -181,11 +178,11 @@ struct AppView: View {
         }
     }
 
-    /// Offers camera + library on a device with a camera; goes straight to the library otherwise.
-    private func addAnimalTapped() {
+    /// Launches the camera immediately; falls back to the library on devices without a camera.
+    private func cameraTapped() {
         #if os(iOS)
         if UIImagePickerController.isCameraAvailable {
-            showSourceDialog = true
+            showCamera = true
         } else {
             showLibrary = true
         }

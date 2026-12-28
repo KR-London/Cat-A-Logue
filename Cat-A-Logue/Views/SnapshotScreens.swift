@@ -121,6 +121,48 @@ enum SnapshotScreens {
         }
     }
 
+    /// The milestone gallery ceremony, already in its "walking" phase. The reducer only transitions
+    /// out of `.intro` after a timed delay (`MilestoneGalleryFeature`'s `.task` case) that's longer
+    /// than `render`'s settle window, so a freshly-constructed `.intro` state would never reach the
+    /// interesting wall in time — starting pre-transitioned keeps the render deterministic instead of
+    /// racing a timer. Two exhibits (grouped by animal) exercise the placard's "Spotted in…" flourish
+    /// at two different place-name counts, plus the framed-painting/statue photo treatment.
+    static func milestoneGallery() async -> UIImage {
+        let images: [String: Data] = [
+            "gallery-0.jpg": photo(width: 1200, height: 1500, hue: 0.08),
+            "gallery-1.jpg": photo(width: 1500, height: 1200, hue: 0.15),
+            "gallery-2.jpg": photo(width: 1200, height: 1200, hue: 0.55),
+        ]
+        let exhibits: [MilestoneGalleryFeature.State.Exhibit] = [
+            MilestoneGalleryFeature.State.Exhibit(
+                id: gridID(200),
+                name: "Whiskers",
+                photoFileNames: ["gallery-0.jpg", "gallery-1.jpg"],
+                placeNames: ["Regent's Park", "Camden Lock"]
+            ),
+            MilestoneGalleryFeature.State.Exhibit(
+                id: gridID(201),
+                name: "Cleo",
+                photoFileNames: ["gallery-2.jpg"],
+                placeNames: []
+            ),
+        ]
+
+        return await withSnapshotDependencies(images: images) {
+            let store = Store(
+                initialState: MilestoneGalleryFeature.State(
+                    catalogueKind: .cats,
+                    milestone: 10,
+                    exhibits: exhibits,
+                    phase: .walking
+                )
+            ) {
+                MilestoneGalleryFeature()
+            }
+            return await render(MilestoneGalleryView(store: store))
+        }
+    }
+
     // MARK: - Internals
 
     /// Runs `body` with the deterministic dependencies the screens reach for: an in-memory photo
