@@ -12,11 +12,9 @@
 		6851CA743055BEFA0076BDF9 /* Catalogue-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6851CA723055BEFA0076BDF9 /* Catalogue-Regular.ttf */; };
 		6851CA753055BEFA0076BDF9 /* Catalogue-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6851CA723055BEFA0076BDF9 /* Catalogue-Regular.ttf */; };
 		68B72BD43028A26600613BDC /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72BD33028A26600613BDC /* ComposableArchitecture */; };
-		68B72BD63028A26D00613BDC /* ComposableArchitecture in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72BD53028A26D00613BDC /* ComposableArchitecture */; };
 		68B72C013028F8AA00613BDC /* ReceiptParser in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72C003028F8AA00613BDC /* ReceiptParser */; };
 		68B72C033028F8AA00613BDC /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72C023028F8AA00613BDC /* RevenueCat */; };
 		68B72C053028F8AA00613BDC /* RevenueCatUI in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72C043028F8AA00613BDC /* RevenueCatUI */; };
-		68B72C093028FF5800613BDC /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 68B72C083028FF5800613BDC /* RevenueCat */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -144,8 +142,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				68421D37302A59C600194E03 /* SnapshotTesting in Frameworks */,
-				68B72C093028FF5800613BDC /* RevenueCat in Frameworks */,
-				68B72BD63028A26D00613BDC /* ComposableArchitecture in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -309,8 +305,6 @@
 			);
 			name = "Cat-A-LogueTests";
 			packageProductDependencies = (
-				68B72BD53028A26D00613BDC /* ComposableArchitecture */,
-				68B72C083028FF5800613BDC /* RevenueCat */,
 				68421D36302A59C600194E03 /* SnapshotTesting */,
 			);
 			productName = "Cat-A-LogueTests";
@@ -690,7 +684,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 2E5MDC86ME;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -708,6 +702,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Cat-A-Logue/Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Cat-A-Logue uses the camera so you can take a photo of a cat to add it to your catalogue.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Cat-A-Logue records where you spotted each cat so you can see your sightings on a map. Your location is only used when you add a sighting.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Cat-A-Logue lets you choose existing photos of cats to add to your catalogue.";
@@ -721,16 +716,18 @@
 				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 26.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				MACOSX_DEPLOYMENT_TARGET = 26.4;
-				MARKETING_VERSION = 1.3;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.saltformysquid.catalogue;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -748,7 +745,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = 2E5MDC86ME;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -766,6 +763,7 @@
 				ENABLE_USER_SELECTED_FILES = readonly;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Cat-A-Logue/Info.plist";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.entertainment";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Cat-A-Logue uses the camera so you can take a photo of a cat to add it to your catalogue.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Cat-A-Logue records where you spotted each cat so you can see your sightings on a map. Your location is only used when you add a sighting.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Cat-A-Logue lets you choose existing photos of cats to add to your catalogue.";
@@ -779,16 +777,18 @@
 				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 26.4;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
 				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				MACOSX_DEPLOYMENT_TARGET = 26.4;
-				MARKETING_VERSION = 1.3;
+				MACOSX_DEPLOYMENT_TARGET = 15.6;
+				MARKETING_VERSION = 2.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.saltformysquid.catalogue;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1125,11 +1125,6 @@
 			package = 68B72BAC30289F0000613BDC /* XCRemoteSwiftPackageReference "swift-composable-architecture" */;
 			productName = ComposableArchitecture;
 		};
-		68B72BD53028A26D00613BDC /* ComposableArchitecture */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 68B72BAC30289F0000613BDC /* XCRemoteSwiftPackageReference "swift-composable-architecture" */;
-			productName = ComposableArchitecture;
-		};
 		68B72C003028F8AA00613BDC /* ReceiptParser */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = 68B72BFF3028F8AA00613BDC /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
@@ -1144,11 +1139,6 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 68B72BFF3028F8AA00613BDC /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
 			productName = RevenueCatUI;
-		};
-		68B72C083028FF5800613BDC /* RevenueCat */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 68B72BFF3028F8AA00613BDC /* XCRemoteSwiftPackageReference "purchases-ios-spm" */;
-			productName = RevenueCat;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
